@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "goal": "Comprehend natural Spanish café and tapas orders—nouns, quantities, gender/number cues, thermal states, con/sin modifiers, portion sizes, and serving style—and execute accurate multi-station preparation under lively market pressure.",
+  "player": "Beginner to early-intermediate Spanish learners (CEFR A1-A2) who want tactile, game-first arcade play rather than quizzes or flashcards.",
+  "rules": [
+    {
+      "id": "K1",
+      "statement": "Spanish market nouns (café, agua, zumo, churro, pan, tortilla, gazpacho, chorizo, queso, jamón) pair with cardinal quantities (un/una = 1, dos = 2, tres = 3) and regular pluralization (-s after vowels, -es after consonants like pan -> panes, jamón -> jamones).",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "boundaryNote": "Covers quantities 1 to 3 matching tray capacity (up to 4 items total across multi-item orders with Extra Tray upgrade).",
+      "misconception": "Serving only a single item when 'dos' or 'tres' is requested, or confusing similarly spelled foods such as chorizo and churro.",
+      "source": "Real Academia Española (RAE), Nueva gramática de la lengua española (NGLE), §3.2 Plural formation & §21.2 Cardinal numerals",
+      "dependsOn": [],
+      "mechanic": "Each ingredient button adds one unit to the prep tray; serving a customer verifies exact item identities and counts against their spoken Spanish order.",
+      "asOf": "2026-01-01"
+    },
+    {
+      "id": "K2",
+      "statement": "Spanish articles and descriptive adjectives agree in grammatical gender and number with their noun (un café frío, una tortilla caliente, dos aguas frías), with feminine nouns starting with stressed 'a-' such as 'agua' taking 'un/el' in the singular while keeping feminine adjectives ('un agua fría').",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "boundaryNote": "Reinforced authentically in every generated patron order, clarification highlight, and Cuaderno del Mercado entry.",
+      "misconception": "Ignoring adjective-noun bindings in compound orders (e.g., applying a feminine adjective like 'fría' or 'pequeña' to the wrong item in a two-item order).",
+      "source": "Real Academia Española (RAE), Diccionario panhispánico de dudas (DPD), 'agua' & NGLE §13-14 Gender and number agreement",
+      "dependsOn": ["K1"],
+      "mechanic": "Multi-item orders bind thermal, size, and flavor adjectives to specific nouns via grammatical agreement; serving checks per-item attribute attachment.",
+      "asOf": "2026-01-01"
+    },
+    {
+      "id": "K3",
+      "statement": "Thermal and cooking adjectives specify physical preparation: 'frío/fría' requires chilling in the Ice Cooler (Nevera), while 'caliente', 'tostado/tostada' (toasted bread), and 'asado/asada' (grilled chorizo/queso) require heating on the Sizzling Plancha without burning.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "simplified",
+      "boundaryNote": "Plancha cooking models a single unified 'hot' state representing caliente/tostado/asado, plus a 'burnt' failure state if left too long.",
+      "misconception": "Serving room-temperature drinks when 'frío/fría' is requested, serving ungrilled chorizo/pan for 'asado/tostado', or leaving items on the plancha until burnt.",
+      "source": "Instituto Cervantes, Plan Curricular (PCIC), Nociones específicas: Alimentación y preparación de alimentos (A1-A2)",
+      "dependsOn": ["K1"],
+      "mechanic": "Moving items to the Cooler transitions them to 'cold'; moving items to the Plancha transitions them to 'hot' and eventually 'burnt' if unattended.",
+      "asOf": "2026-01-01"
+    },
+    {
+      "id": "K4",
+      "statement": "The prepositions 'con' (with) and 'sin' (without) govern condiment inclusion and exclusion (leche, azúcar, hielo, cebolla, aceite, salsa picante), while 'picante' maps to adding salsa picante and 'dulce' maps to adding azúcar.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "boundaryNote": "Combines explicit 'con/sin' clauses and adjectival flavor requests ('chorizo picante', 'churros dulces').",
+      "misconception": "Confusing 'con' and 'sin' (adding an explicitly forbidden condiment such as cebolla or azúcar), or missing flavor adjectives like 'picante' and 'dulce'.",
+      "source": "Instituto Cervantes, Plan Curricular (PCIC), Gramática A1-A2: Preposiciones con/sin y adjetivos de sabor",
+      "dependsOn": ["K1"],
+      "mechanic": "Condiment bottles toggle modifiers on the selected tray item; serving verifies all required modifiers are present and no forbidden 'sin' modifiers were added.",
+      "asOf": "2026-01-01"
+    },
+    {
+      "id": "K5",
+      "statement": "Service context phrases 'para aquí' (for here — ceramic plate) and 'para llevar' (to go — paper bag) govern packaging, while 'pequeño/pequeña' (small) and 'grande' (large) govern portion sizing.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "boundaryNote": "Unmarked orders default to regular size and accept either serving container unless specified.",
+      "misconception": "Serving a 'para llevar' order on a ceramic 'para aquí' plate, or overlooking 'grande' / 'pequeño' portion modifiers during peak rush.",
+      "source": "Instituto Cervantes, Plan Curricular (PCIC), Funciones comunicativas A1-A2: Pedir en bares y mercados",
+      "dependsOn": ["K1", "K2"],
+      "mechanic": "The tray container toggle switches between ceramic plate and paper bag; the size control sets small, regular, or large on the selected item.",
+      "asOf": "2026-01-01"
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "game": "mercado-del-sol",
+  "mode": "on-start",
+  "mute": "[data-ga-audio=\"mute\"]",
+  "loudness": true,
+  "routes": {
+    "interactiveSfx": {
+      "engine": "game/src/audio/sound-engine.js",
+      "synthesis": "pure-web-audio-procedural",
+      "externalAssets": false,
+      "unlockPolicy": "first-user-gesture",
+      "buses": ["sfxBus", "stingerBus", "masterGain", "compressor"],
+      "cues": {
+        "select": { "fn": "playSelect", "events": ["item_added", "modifier_toggled", "size_changed"], "visualEquivalent": "Tray item bounce & golden spark" },
+        "sizzle": { "fn": "playSizzle / setSizzleActive", "events": ["plancha_placed", "plancha_cooking"], "visualEquivalent": "Rising steam curls, sear sparks, circular cook gauge" },
+        "chill": { "fn": "playChill", "events": ["cooler_placed", "cooler_taken"], "visualEquivalent": "Frost crystal sparkles & blue chill ring" },
+        "plate": { "fn": "playPlate", "events": ["serving_style_changed:para_aqui"], "visualEquivalent": "Ceramic plate icon & 'Para aquí' badge" },
+        "bag": { "fn": "playBag", "events": ["serving_style_changed:para_llevar"], "visualEquivalent": "Kraft paper bag icon & 'Para llevar' badge" },
+        "bell": { "fn": "playBell", "events": ["perdon_rung", "customer_arrived", "day_started"], "visualEquivalent": "Brass bell ripple, clarified icons & speech bubble highlight" },
+        "serve_success": { "fn": "playServeSuccess(streak)", "events": ["order_served_perfect"], "visualEquivalent": "Arcing golden coins, Spanish praise pill & streak badge" },
+        "serve_error": { "fn": "playServeError", "events": ["order_served_wrong", "plancha_burnt", "customer_left_angry", "station_rejected"], "visualEquivalent": "Micro screen-shake, red ring & clear Spanish mismatch callout" },
+        "burn_warning": { "fn": "playBurnWarning", "events": ["customer_impatient", "plancha_burn_warning"], "visualEquivalent": "Flashing crimson progress ring & dark warning smoke" },
+        "fiesta_fever": { "fn": "playFiestaFever", "events": ["fiesta_fever_start"], "visualEquivalent": "Golden fiesta glow, confetti burst & '¡FIESTA FEVER!' banner" },
+        "day_complete": { "fn": "playDayComplete(passed)", "events": ["day_completed", "day_failed"], "visualEquivalent": "End-of-day overlay, confetti & Cuaderno summary" },
+        "upgrade": { "fn": "playUpgrade", "events": ["upgrade_bought"], "visualEquivalent": "Upgrade stamp glow, sparkles & coin counter update" }
+      }
+    },
+    "spanishVoice": {
+      "engine": "game/src/audio/speech-voice.js",
+      "provider": "window.speechSynthesis",
+      "voicePriority": ["es-ES", "es-MX", "es-419", "es-US", "es*"],
+      "ducking": "Ducks plaza groove via soundEngine.duckForSpeech() while speaking",
+      "fallback": "Fails silently when unsupported; all Spanish dialogue is always rendered in crisp speech bubbles and Cuaderno entries"
+    },
+    "plazaGroove": {
+      "engine": "game/src/audio/sound-engine.js",
+      "style": "Warm Andalusian/rumba plucked nylon guitar, soft acoustic bass & 16th-note shaker",
+      "progression": ["Am", "G", "F", "E7"],
+      "adaptiveIntensity": {
+        "0": "Calm / End-of-day (92 BPM, sparse guitar, no shaker)",
+        "1": "Standard Plaza Rush (102 BPM, guitar + bass + soft shaker)",
+        "2": "Fiesta Fever (114 BPM, fuller strum + marimba top-line)"
+      },
+      "toggle": "setMusicEnabled(bool)",
+      "ducking": "Automatically ducks -8 dB during stingers and Spanish speech lines"
+    },
+    "quietMutedRoute": {
+      "control": "[data-ga-audio=\"mute\"]",
+      "behavior": "Ramps masterGain to 0 over 20ms, suspends AudioContext, stops sizzle bed & plaza groove scheduler, and silences speech output",
+      "playability": "100% playable without audio: every Spanish order, thermal cook/burn gauge, chill progress, combo streak, mismatch reason, and clarify cue has a direct visual equivalent on canvas and UI"
+    }
+  },
+  "scenes": [
+    {
+      "name": "day1-win-and-retry",
+      "seed": 1,
+      "steps": [
+        { "event": "start", "selector": "[data-ga-action=\"start-game\"]", "impact": "#game-canvas", "role": "ack", "cue": "bell" },
+        { "event": "success", "selector": "[data-ga-action=\"serve-0\"]", "impact": "#hud-coins", "role": "contact", "cue": "serve_success" },
+        { "event": "win", "selector": "[data-ga-action=\"next-day\"]", "impact": "#overlay-root", "role": "win", "cue": "day_complete_win" },
+        { "event": "retry", "selector": "[data-ga-action=\"retry-day\"]", "impact": "#game-canvas", "role": "ack", "cue": "bell" }
+      ]
+    },
+    {
+      "name": "day1-mistake-and-recovery",
+      "seed": 2,
+      "steps": [
+        { "event": "start", "selector": "[data-ga-action=\"start-game\"]", "impact": "#game-canvas", "role": "ack", "cue": "bell" },
+        { "event": "costly", "selector": "[data-ga-action=\"serve-0\"]", "impact": "#game-canvas", "role": "mistake", "cue": "serve_error" },
+        { "event": "loss", "selector": "[data-ga-action=\"wait\"]", "impact": "#overlay-root", "role": "loss", "cue": "day_complete_loss" },
+        { "event": "retry", "selector": "[data-ga-action=\"retry-day\"]", "impact": "#game-canvas", "role": "ack", "cue": "bell" }
+      ]
+    }
+  ]
+}

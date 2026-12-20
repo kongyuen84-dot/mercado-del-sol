@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mercado del Sol — 16-Bit Tapas &amp; Café Plaza</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%231d4e89'/%3E%3Crect x='1' y='1' width='14' height='14' fill='%232b1810'/%3E%3Crect x='2' y='2' width='12' height='12' fill='%231d4e89'/%3E%3Crect x='5' y='5' width='6' height='6' fill='%23f4b942'/%3E%3Crect x='6' y='6' width='4' height='4' fill='%23ffe680'/%3E%3Crect x='7' y='2' width='2' height='2' fill='%23f4b942'/%3E%3Crect x='7' y='12' width='2' height='2' fill='%23f4b942'/%3E%3Crect x='2' y='7' width='2' height='2' fill='%23f4b942'/%3E%3Crect x='12' y='7' width='2' height='2' fill='%23f4b942'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./style.css" />
+  <script>
+    // Ensure readiness flag is false before async ES module boot completes
+    window.__GA_READY__ = false;
+  </script>
+</head>
+<body>
+  <div id="game-root" class="game-root">
+    <!-- Top 16-Bit Pixel Awning HUD -->
+    <header id="hud-bar" class="hud-bar" aria-label="Market Stall Status">
+      <div class="hud-left">
+        <div class="hud-brand" id="hud-day-badge">
+          <span class="sun-emblem" aria-hidden="true">☀</span>
+          <div class="hud-day-text">
+            <span class="hud-day-label" id="hud-day-label">Day 1</span>
+            <span class="hud-day-sub" id="hud-day-sub">Morning on the Plaza</span>
+          </div>
+        </div>
+
+        <div class="hud-pill hud-orders" id="hud-orders-pill" title="Orders served today">
+          <span class="pill-icon" aria-hidden="true">🍽</span>
+          <span class="pill-value" id="hud-orders-value">0 / 5</span>
+        </div>
+
+        <div class="hud-pill hud-coins" id="hud-coins-pill" title="Coins earned">
+          <span class="pill-icon" aria-hidden="true">🪙</span>
+          <span class="pill-value" id="hud-coins-value">€0</span>
+        </div>
+
+        <div class="hud-pill hud-rep" id="hud-rep-pill" title="Stall reputation">
+          <span id="hud-rep-stars" class="rep-stars">★★★</span>
+        </div>
+
+        <div class="hud-pill hud-streak hidden" id="hud-streak-pill" title="Combo Streak">
+          <span class="pill-icon" aria-hidden="true">🔥</span>
+          <span class="pill-value" id="hud-streak-value">Streak x2!</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <!-- Live Language Switcher (EN | 粵語 | ES) -->
+        <div class="lang-switcher" id="hud-lang-switcher" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang="yue" aria-pressed="false">粵語</button>
+          <button type="button" class="lang-btn" data-lang="es" aria-pressed="false">ES</button>
+        </div>
+
+        <button id="btn-cuaderno" class="hud-btn" type="button" title="Notebook (C)">
+          <span aria-hidden="true">📖</span>
+          <span class="hud-btn-label" id="hud-lbl-cuaderno">Notebook</span>
+        </button>
+        <button id="btn-voice" class="hud-btn active" type="button" title="Spanish Voice (V)" aria-pressed="true">
+          <span aria-hidden="true">🗣</span>
+          <span class="hud-btn-label" id="hud-lbl-voice">Voice</span>
+        </button>
+        <button id="btn-music" class="hud-btn active" type="button" title="Plaza Music (M)" aria-pressed="true">
+          <span aria-hidden="true">🎸</span>
+          <span class="hud-btn-label" id="hud-lbl-music">Music</span>
+        </button>
+        <button id="btn-mute" class="hud-btn" type="button" data-ga-audio="mute" title="Mute / Unmute" aria-pressed="false">
+          <span aria-hidden="true">🔊</span>
+        </button>
+        <button id="btn-help" class="hud-btn" type="button" title="Pause &amp; Controls (Esc / ?)">
+          <span aria-hidden="true">❓</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Interactive 16-Bit Pixel Market Canvas Stage -->
+    <main class="stage-wrap" id="stage-wrap">
+      <canvas id="plaza-canvas" class="plaza-canvas" aria-label="Mercado del Sol interactive pixel-art stall"></canvas>
+
+      <!-- Live non-blocking feedback / Day Intro toast -->
+      <div id="toast-layer" class="toast-layer" aria-live="polite"></div>
+
+      <!-- Subtle bottom status & quick-hint bar -->
+      <footer id="footer-bar" class="footer-bar">
+        <div id="footer-status" class="footer-status">
+          Click ingredients to build a tray · Click a patron or drag the tray to serve
+        </div>
+        <div class="footer-keys" id="footer-keys" aria-hidden="true">
+          <span><kbd>1</kbd>–<kbd>0</kbd> <em id="fk-ing">Items</em></span>
+          <span><kbd>P</kbd> <em id="fk-plancha">Plancha</em></span>
+          <span><kbd>F</kbd> <em id="fk-cooler">Chill</em></span>
+          <span><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> <em id="fk-serve">Serve</em></span>
+          <span><kbd>B</kbd> <em id="fk-bell">¿Perdón?</em></span>
+          <span><kbd>Esc</kbd> <em id="fk-help">Help</em></span>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Modal / Screen Overlays (Title, End-of-Day Shop, Cuaderno, Pause, Victory/Retry) -->
+    <div id="overlay-root" class="overlay-root" role="region" aria-label="Game Menus"></div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

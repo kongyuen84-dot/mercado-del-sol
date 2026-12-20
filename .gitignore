@@ -1,0 +1,8 @@
+production/
+qa/shots/
+requirements.json
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.env*

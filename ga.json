@@ -1,0 +1,50 @@
+{
+  "id": "mercado-del-sol",
+  "title": "Mercado del Sol",
+  "subtitle": "Sunlit Spanish tapas & café stall where authentic Spanish orders drive tactile market gameplay",
+  "version": "1.0.0",
+  "entry": "game/index.html",
+  "genre": "Time-management Spanish market game",
+  "domain": "Everyday Spanish hospitality, café and tapas vocabulary, and practical order grammar",
+  "knowledgeGoal": "Comprehend natural Spanish market orders—nouns, quantities, gender/number cues, thermal cooking states, con/sin modifiers, sizes, and para aquí/para llevar—and prepare accurate trays across live stall stations.",
+  "tagline": "Cook, chill, garnish, and serve across La Plaza del Sol—every Spanish word changes what hits the tray.",
+  "minutes": 10,
+  "platforms": ["desktop", "phone", "tablet"],
+  "orientation": "any",
+  "presentation": "dom",
+  "notext": {
+    "textDriven": true,
+    "endings": "win-loss"
+  },
+  "world": {
+    "layout": "spatial"
+  },
+  "life": {
+    "cast": "scene",
+    "dialogue": "barks",
+    "depth": "spatial"
+  },
+  "ux": {
+    "consequences": "reaction",
+    "numericMeters": true,
+    "turnLimits": false,
+    "loss": "meter"
+  },
+  "look": {
+    "dimension": "2d",
+    "style": "pixel",
+    "stylisation": "Cozy 16-bit sunlit Andalusian pixel art with warm terracotta rooftops, Talavera ceramic mosaic trim, animated plaza patrons, sizzling iron plancha, and handcrafted pixel tapas",
+    "palette": ["#FFF5DF", "#C84B31", "#F4B942", "#1D4E89", "#5A7D3A", "#2B1810"],
+    "camera": "Front-facing pixel-art plaza counter with expressive animated patrons at the awning above and tactile prep stations below",
+    "conceit": "Running a bustling cozy 16-bit Spanish street-market tapas and café stall on La Plaza del Sol"
+  },
+  "audio": {
+    "mode": "on-start",
+    "music": true,
+    "line": "code"
+  },
+  "claims": {
+    "knowledge": true,
+    "agents": false
+  }
+}
