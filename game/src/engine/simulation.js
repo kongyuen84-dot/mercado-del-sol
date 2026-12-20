@@ -38,6 +38,20 @@ import { getDayMeta } from '../data/i18n.js';
 
 const NON_VIP_ARCHETYPES = Object.freeze(['abuela', 'estudiante', 'pintora', 'musico', 'ciclista']);
 
+function readUrlSeed() {
+  try {
+    const search = globalThis.location?.search;
+    if (!search) return null;
+    const raw = new URLSearchParams(search).get('seed');
+    if (raw === null || raw === '') return null;
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return null;
+    return normalizeSeed(n);
+  } catch {
+    return null;
+  }
+}
+
 function normalizeSeed(seed) {
   const n = Number(seed);
   if (!Number.isFinite(n)) return 1;
@@ -245,6 +259,7 @@ export function evaluateTrayAgainstOrder(tray, servingStyle, order) {
 
   // Exact per-ingredient bipartite matching (count <= 4, so permutation search is tiny & exact)
   let firstMismatch = null;
+  const mismatchedIngIds = new Set();
   for (const [ingId, reqUnits] of reqByIng.entries()) {
     const actualItems = trayByIng.get(ingId);
     const perms = generatePermutations(actualItems);
@@ -272,15 +287,62 @@ export function evaluateTrayAgainstOrder(tray, servingStyle, order) {
       }
     }
 
-    if (bestDefectCount > 0 && !firstMismatch) {
-      firstMismatch = bestMismatch;
+    if (bestDefectCount > 0) {
+      mismatchedIngIds.add(ingId);
+      if (!firstMismatch) {
+        firstMismatch = bestMismatch;
+      }
     }
   }
 
   if (firstMismatch) {
+    // Detect K2 (adjective-noun binding violation) on compound multi-noun orders:
+    // true if an attribute (temp, size, or modifier) requested for another noun was attached
+    // to the wrong noun, OR if multiple distinct nouns simultaneously fail their bound adjectives.
+    let attributeSwapK2 = false;
+    if (order.items.length >= 2) {
+      if (mismatchedIngIds.size >= 2) {
+        attributeSwapK2 = true;
+      } else {
+        for (const item of tray) {
+          const ownSpecs = reqByIng.get(item.ingredientId) || [];
+          const otherSpecs = order.items.filter((s) => s.ingredientId !== item.ingredientId);
+          // Cross-noun modifier attachment
+          for (const mod of item.modifiers) {
+            const ownWants = ownSpecs.some((s) => (s.modifiers || []).includes(mod));
+            const otherWants = otherSpecs.some((s) => (s.modifiers || []).includes(mod));
+            if (!ownWants && otherWants) {
+              attributeSwapK2 = true;
+              break;
+            }
+          }
+          if (attributeSwapK2) break;
+          // Cross-noun size attachment
+          if (item.size && item.size !== SIZES.REGULAR) {
+            const ownWantsSize = ownSpecs.some((s) => (s.size || SIZES.REGULAR) === item.size);
+            const otherWantsSize = otherSpecs.some((s) => (s.size || SIZES.REGULAR) === item.size);
+            if (!ownWantsSize && otherWantsSize) {
+              attributeSwapK2 = true;
+              break;
+            }
+          }
+          // Cross-noun thermal attachment
+          if (item.temp === TEMP_STATES.HOT || item.temp === TEMP_STATES.COLD) {
+            const ownWantsTemp = ownSpecs.some((s) => s.temp === item.temp);
+            const otherWantsTemp = otherSpecs.some((s) => s.temp === item.temp);
+            if (!ownWantsTemp && otherWantsTemp) {
+              attributeSwapK2 = true;
+              break;
+            }
+          }
+        }
+      }
+    }
+
     return {
       ok: false,
       ...firstMismatch,
+      attributeSwapK2,
       penalize: true,
     };
   }
@@ -294,7 +356,8 @@ export function evaluateTrayAgainstOrder(tray, servingStyle, order) {
 /**
  * Factory creating a self-contained deterministic Mercado del Sol simulation instance.
  */
-export function createSimulation({ seed = 1, autoStart = false } = {}) {
+export function createSimulation({ seed, autoStart = false } = {}) {
+  const initialSeed = seed !== undefined && seed !== null ? seed : (readUrlSeed() ?? 1);
   let internal = null;
   let eventQueue = [];
 
@@ -510,7 +573,12 @@ export function createSimulation({ seed = 1, autoStart = false } = {}) {
   }
 
   function stepFixed(dtMs) {
-    if (internal.phase !== PHASES.PLAYING) return;
+    if (internal.phase !== PHASES.PLAYING) {
+      if (internal.phase === PHASES.TITLE || internal.phase === PHASES.DAY_COMPLETE) {
+        internal.elapsedMs += dtMs;
+      }
+      return;
+    }
     internal.elapsedMs += dtMs;
     const cfg = getDayConfig(internal.day);
 
@@ -644,9 +712,10 @@ export function createSimulation({ seed = 1, autoStart = false } = {}) {
     let remaining = safeDt;
     while (remaining > 0) {
       const step = Math.min(remaining, SIM_CONFIG.fixedTickMs);
+      const prevPhase = internal.phase;
       stepFixed(step);
       remaining -= step;
-      if (internal.phase !== PHASES.PLAYING) break;
+      if (prevPhase === PHASES.PLAYING && internal.phase !== PHASES.PLAYING) break;
     }
   }
 
@@ -1350,7 +1419,10 @@ export function createSimulation({ seed = 1, autoStart = false } = {}) {
       if (res.ok) {
         return res.rulesFollowed.map((r) => `${r}:follow`);
       }
-      return res.ruleId ? [`${res.ruleId}:violate`] : [];
+      const tags = [];
+      if (res.attributeSwapK2) tags.push(`${KNOWLEDGE_RULE_IDS.GENDER_NUMBER}:violate`);
+      if (res.ruleId && !tags.includes(`${res.ruleId}:violate`)) tags.push(`${res.ruleId}:violate`);
+      return tags;
     }
 
     if (action.type === ACTION_TYPES.PLACE_ON_PLANCHA) {
@@ -1405,7 +1477,7 @@ export function createSimulation({ seed = 1, autoStart = false } = {}) {
   }
 
   // Initialize immediately
-  reset(seed, { autoStart });
+  reset(initialSeed, { autoStart });
 
   return {
     reset,

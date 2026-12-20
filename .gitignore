@@ -1,5 +1,11 @@
 production/
 qa/shots/
+qa/review-shots/
+qa/sessions/
+qa/subsets/
+qa/video/
+qa/review.json
+qa/verification.json
 requirements.json
 node_modules/
 .DS_Store

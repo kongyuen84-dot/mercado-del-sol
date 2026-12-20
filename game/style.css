@@ -471,7 +471,14 @@ body {
     var(--plaster) 36px,
     var(--plaster) 44px
   );
+  background-size: 44px 100%;
   border-bottom: 3px solid var(--espresso);
+  animation: tileMarch 1.6s steps(8) infinite;
+}
+
+@keyframes tileMarch {
+  from { background-position-x: 0px; }
+  to { background-position-x: 44px; }
 }
 
 .card-wide .tile-strip {
@@ -575,9 +582,24 @@ body {
 }
 
 .howto-icon {
+  display: inline-block;
   font-size: 24px;
   line-height: 1.1;
   margin-bottom: 4px;
+  animation: iconIdleBob 1.2s steps(2) infinite;
+}
+
+.howto-step:nth-child(2) .howto-icon {
+  animation-delay: 0.4s;
+}
+
+.howto-step:nth-child(3) .howto-icon {
+  animation-delay: 0.8s;
+}
+
+@keyframes iconIdleBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
 }
 
 .howto-step h3 {
@@ -642,6 +664,12 @@ body {
   box-shadow: inset 0 3px 0 #e66a4c, inset 0 -3px 0 #8e311d, 0 4px 0 var(--espresso);
   font-size: 18px;
   padding: 11px 30px;
+  animation: ctaGlow 1.4s steps(2) infinite;
+}
+
+@keyframes ctaGlow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.09); }
 }
 
 .btn-secondary {

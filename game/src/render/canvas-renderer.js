@@ -48,10 +48,17 @@ function snap(v) {
   return Math.round(v);
 }
 
+const COMPACT_MOD_LABELS = Object.freeze({
+  en: { leche: 'Milk', azucar: 'Sugar', hielo: 'Ice', cebolla: 'Onion', salsa_picante: 'Spicy', aceite: 'Oil' },
+  yue: { leche: '鮮奶', azucar: '糖', hielo: '冰', cebolla: '洋蔥', salsa_picante: '辣醬', aceite: '橄欖油' },
+  es: { leche: 'leche', azucar: 'azúcar', hielo: 'hielo', cebolla: 'cebolla', salsa_picante: 'picante', aceite: 'aceite' },
+});
+
 /**
  * CJK-aware text wrapper (wraps both space-delimited Latin/Spanish and CJK characters cleanly).
+ * Supports a narrower first line (e.g., to clear the top-right speaker button without squeezing lines 2+).
  */
-function wrapText(ctx, text, maxWidth, maxLines = 3) {
+function wrapText(ctx, text, maxWidth, maxLines = 3, firstLineMaxWidth = maxWidth) {
   const str = String(text || '').trim();
   if (!str) return [];
   const hasSpaces = /\s/.test(str);
@@ -60,27 +67,36 @@ function wrapText(ctx, text, maxWidth, maxLines = 3) {
 
   const lines = [];
   let line = '';
-  for (const tok of tokens) {
+  let idx = 0;
+
+  while (idx < tokens.length) {
+    const tok = tokens[idx];
+    const limit = lines.length === 0 ? firstLineMaxWidth : maxWidth;
     const test = line ? `${line}${joiner}${tok}` : tok;
-    if (ctx.measureText(test).width > maxWidth && line) {
+    if (ctx.measureText(test).width > limit && line) {
       lines.push(line);
       line = tok;
-      if (lines.length >= maxLines) break;
+      if (lines.length >= maxLines) {
+        idx += 1;
+        break;
+      }
     } else {
       line = test;
     }
+    idx += 1;
   }
   if (line && lines.length < maxLines) lines.push(line);
-  if (lines.length > maxLines) lines.length = maxLines;
+  const truncated = idx < tokens.length;
 
-  // Trim last line if still overflowing
   if (lines.length > 0) {
+    const lastLimit = lines.length === 1 ? firstLineMaxWidth : maxWidth;
     let last = lines[lines.length - 1];
-    if (ctx.measureText(last).width > maxWidth) {
-      while (ctx.measureText(`${last}…`).width > maxWidth && last.length > 3) {
+    if (truncated || ctx.measureText(last).width > lastLimit) {
+      while (ctx.measureText(`${last}…`).width > lastLimit && last.length > 3) {
         last = last.slice(0, -1);
       }
-      lines[lines.length - 1] = `${last}…`;
+      if (!last.endsWith('…')) last = `${last}…`;
+      lines[lines.length - 1] = last;
     }
   }
   return lines;
@@ -134,7 +150,7 @@ export function createCanvasRenderer(canvas) {
     const compact = w < 760;
     const pad = compact ? 6 : Math.max(10, Math.min(16, Math.round(w * 0.012)));
     const counterY = compact
-      ? Math.round(clamp(h * 0.32, 210, 260))
+      ? Math.round(clamp(h * 0.35, 232, 286))
       : Math.round(clamp(h * 0.44, 248, 336));
     const counterLipH = compact ? 14 : 20;
     const workY = counterY + counterLipH + (compact ? 5 : 6);
@@ -154,9 +170,9 @@ export function createCanvasRenderer(canvas) {
         const avatarX = Math.floor(sx + slotW * 0.5);
         const avatarY = counterY - 30;
         const bubbleX = sx + 2;
-        const bubbleW = Math.max(100, slotW - 4);
-        const bubbleY = 8;
-        const bubbleH = Math.max(88, counterY - 102);
+        const bubbleW = Math.max(104, slotW - 4);
+        const bubbleY = 6;
+        const bubbleH = Math.max(108, counterY - 90);
         const speakBtn = { x: bubbleX + bubbleW - 24, y: bubbleY + 4, w: 20, h: 20 };
         const bellW = 30;
         const bellRect = { x: sx + slotW - bellW - 2, y: counterY - 30, w: bellW, h: 28 };
@@ -380,7 +396,8 @@ export function createCanvasRenderer(canvas) {
       coinCounter: { x: compact ? 130 : 250, y: 18 },
       bell: { x: Math.floor(customers[1].bellRect.x + customers[1].bellRect.w / 2), y: customers[1].bellRect.y },
       bells: customers.map((c) => ({ x: Math.floor(c.bellRect.x + c.bellRect.w / 2), y: c.bellRect.y })),
-      center: { x: Math.floor(w / 2), y: Math.floor(h * 0.42) },
+      // Keep Fiesta Fever & Day ceremony callouts cleanly below the counter ledge so they never cover patron speech bubbles
+      center: { x: Math.floor(w / 2), y: Math.floor(workY + workH * 0.42) },
     };
 
     return {
@@ -556,7 +573,7 @@ export function createCanvasRenderer(canvas) {
 
   /* ==================== 16-BIT PIXEL DRAWING LAYERS ==================== */
 
-  function drawPlazaBackground(t, fiestaFever) {
+  function drawPlazaBackground(tNow, fiestaFever) {
     const { counterY, compact } = layout;
 
     // 1. Stepped 16-bit Pixel Sky Bands (no blurry gradients!)
@@ -570,11 +587,11 @@ export function createCanvasRenderer(canvas) {
     }
 
     // 2. Animated Pixel Sun & Drifting Pixel Clouds
-    const sunFrame = Math.floor(t / 550) % 2;
+    const sunFrame = Math.floor(tNow / 550) % 2;
     drawPixelSprite(ctx, sunFrame === 0 ? 'sun_0' : 'sun_1', width - (compact ? 36 : 74), compact ? 28 : 42, compact ? 2 : 3);
 
-    const cloudDrift1 = ((Math.floor(t * 0.01) % (width + 140)) - 70);
-    const cloudDrift2 = ((Math.floor(t * 0.007 + width * 0.45) % (width + 140)) - 70);
+    const cloudDrift1 = ((Math.floor(tNow * 0.01) % (width + 140)) - 70);
+    const cloudDrift2 = ((Math.floor(tNow * 0.007 + width * 0.45) % (width + 140)) - 70);
     drawPixelSprite(ctx, 'cloud_lg', snap(cloudDrift1), compact ? 24 : 34, compact ? 2 : 3, { alpha: 0.9 });
     drawPixelSprite(ctx, 'cloud_sm', snap(cloudDrift2), compact ? 42 : 60, compact ? 2 : 3, { alpha: 0.85 });
 
@@ -625,7 +642,7 @@ export function createCanvasRenderer(canvas) {
 
     // 4. Swaying Pixel Banderines (Fiesta Pennants) across top of plaza
     const colors = ['#c84b31', '#f4b942', '#5a7d3a', '#1d4e89', '#e07a5f'];
-    const stepOsc = Math.round(Math.sin(t * (fiestaFever ? 0.01 : 0.003)) * (fiestaFever ? 4 : 2));
+    const stepOsc = Math.round(Math.sin(tNow * (fiestaFever ? 0.01 : 0.003)) * (fiestaFever ? 4 : 2));
     const flagW = compact ? 16 : 22;
     const count = Math.floor(width / (flagW + 8));
     for (let i = 0; i <= count; i++) {
@@ -654,7 +671,7 @@ export function createCanvasRenderer(canvas) {
 
     // 6. Fiesta Fever golden stepped pixel border frame
     if (fiestaFever) {
-      const flash = Math.floor(t / 220) % 2 === 0;
+      const flash = Math.floor(tNow / 220) % 2 === 0;
       ctx.fillStyle = flash ? '#f4b942' : '#ff9f1c';
       ctx.fillRect(0, 0, width, 4);
       ctx.fillRect(0, height - 4, width, 4);
@@ -663,7 +680,7 @@ export function createCanvasRenderer(canvas) {
     }
   }
 
-  function drawSpeechBubble(cLay, customer, state, t, hoverHit, lang) {
+  function drawSpeechBubble(cLay, customer, state, tNow, hoverHit, lang) {
     const maxB = cLay.bubble;
     const compact = layout.compact;
     const order = customer.order;
@@ -676,16 +693,17 @@ export function createCanvasRenderer(canvas) {
     const showGloss = lang !== 'es' && (state.day <= 2 || customer.clarified);
     const glossText = showGloss ? getOrderGloss(lang, order) : '';
 
-    const speakW = compact ? 22 : 28;
-    const padX = compact ? 6 : 9;
-    const textMaxW = Math.max(70, maxB.w - padX * 2 - speakW - 4);
-    const fontSize = compact ? 10.5 : (maxB.w < 220 ? 12 : 13);
-    const lineH = fontSize + 3;
+    const speakW = compact ? 20 : 28;
+    const padX = compact ? 5 : 9;
+    const fullTextW = Math.max(82, maxB.w - padX * 2);
+    const firstLineW = Math.max(66, fullTextW - speakW - 3);
+    const fontSize = compact ? 9.5 : (maxB.w < 220 ? 12 : 13);
+    const lineH = fontSize + (compact ? 2.5 : 3);
 
     ctx.save();
     ctx.font = `800 ${fontSize}px ${FONT_CJK}`;
-    const lines = wrapText(ctx, order?.textEs || '', textMaxW, 3);
-    const textBlockH = Math.max(compact ? 24 : 30, lines.length * lineH + 6);
+    const lines = wrapText(ctx, order?.textEs || '', fullTextW, compact ? 4 : 3, firstLineW);
+    const textBlockH = Math.max(compact ? 24 : 30, lines.length * lineH + 5);
 
     // Optional EN / 粵語 meaning line right below Spanish text
     const glossFontSize = compact ? 9.5 : 11;
@@ -1453,17 +1471,24 @@ export function createCanvasRenderer(canvas) {
       });
 
       const modScale = compact ? 1 : 2;
-      drawPixelSprite(ctx, m.id, m.cx, m.y + Math.floor(m.h * 0.38), modScale, {
+      drawPixelSprite(ctx, m.id, m.cx, m.y + Math.floor(m.h * 0.36), modScale, {
         alpha: locked || (!allowed && !active) ? 0.38 : 1,
       });
 
-      ctx.font = `800 ${compact ? 8.5 : 9.5}px ${FONT_CJK}`;
+      const lbl = compact
+        ? (COMPACT_MOD_LABELS[lang]?.[m.id] || getModifierLabel(lang, m.id))
+        : (lang === 'es'
+          ? (m.id === 'salsa_picante' ? 'picante' : def.spanish)
+          : getModifierLabel(lang, m.id));
+      let modFontSize = compact ? 8.5 : 9.5;
+      ctx.font = `800 ${modFontSize}px ${FONT_CJK}`;
+      if (ctx.measureText(lbl).width > m.w - 4) {
+        modFontSize = compact ? 7.5 : 8.5;
+        ctx.font = `800 ${modFontSize}px ${FONT_CJK}`;
+      }
       ctx.fillStyle = locked || (!allowed && !active) ? '#8d7559' : active ? '#1b4332' : '#2b1810';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
-      const lbl = lang === 'es'
-        ? (m.id === 'salsa_picante' ? 'picante' : def.spanish)
-        : (compact ? getModifierLabel(lang, m.id).slice(0, 4) : getModifierLabel(lang, m.id));
       ctx.fillText(lbl, m.cx, m.y + m.h - 3);
 
       if (active) {

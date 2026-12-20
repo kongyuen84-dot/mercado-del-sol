@@ -107,8 +107,8 @@ const btnMusic = document.getElementById('btn-music');
 const btnMute = document.getElementById('btn-mute');
 const btnHelp = document.getElementById('btn-help');
 
-// Core Subsystems
-const sim = createSimulation({ seed: 1, autoStart: false });
+// Core Subsystems (omit seed so createSimulation parses ?seed=<int> from URL when present)
+const sim = createSimulation({ autoStart: false });
 const renderer = createCanvasRenderer(canvas);
 const vfx = createVfxSystem();
 
@@ -120,6 +120,28 @@ let currentState = sim.getState();
 let lastFrameTime = performance.now();
 let simAccumulatorMs = 0;
 let lastCoins = currentState.coins;
+let activeToastSpec = null;
+
+function showLocalizedToast(builderFn, tone = 'info', durationMs = 3400) {
+  activeToastSpec = {
+    builderFn,
+    tone,
+    expiresAt: performance.now() + durationMs,
+  };
+  const { title, subtitle } = builderFn(currentLang);
+  overlays.showToast(title, subtitle, tone, durationMs);
+}
+
+function refreshActiveToast() {
+  if (!activeToastSpec) return;
+  const remaining = activeToastSpec.expiresAt - performance.now();
+  if (remaining <= 150) {
+    activeToastSpec = null;
+    return;
+  }
+  const { title, subtitle } = activeToastSpec.builderFn(currentLang);
+  overlays.showToast(title, subtitle, activeToastSpec.tone, Math.round(remaining));
+}
 
 const uiState = {
   hoverHit: null,
@@ -182,6 +204,7 @@ function setLanguage(newLang) {
   saveLang(currentLang);
   syncLangUi();
   updateHud(currentState);
+  refreshActiveToast();
   setFooterMessage(t(currentLang, 'footer.status'));
   overlays.invalidate();
   overlays.render(currentState, getAudioStateSnapshot(), currentLang);
@@ -267,9 +290,10 @@ function getEventAnchors(evt) {
       return { x: bellPos.x, y: bellPos.y - 6 };
     }
     if (evt?.type === EVENTS.ORDER_SERVED_WRONG && liveBubble) {
+      // Anchor wrong-serve callout neatly below the counter ledge so it never overlaps speech bubbles or hats
       return {
         x: Math.floor(liveBubble.x + liveBubble.w * 0.5),
-        y: Math.min(lay.counterY - 10, liveBubble.y + liveBubble.h + 40),
+        y: Math.min(lay.height - 60, lay.counterY + 52),
       };
     }
     if (liveBubble) {
@@ -301,8 +325,12 @@ function drainAndProcessEvents(state) {
       case EVENTS.DAY_STARTED: {
         vfx.clear();
         stopSpeaking();
-        const meta = getDayMeta(currentLang, evt.day);
-        overlays.showToast(meta.title, meta.subtitle, 'info', 3600);
+        const dayNum = evt.day;
+        showLocalizedToast((lang) => {
+          const m = getDayMeta(lang, dayNum);
+          return { title: m.title, subtitle: m.subtitle };
+        }, 'info', 3600);
+        const meta = getDayMeta(currentLang, dayNum);
         setFooterMessage(meta.subtitle || t(currentLang, 'footer.status'));
         break;
       }
@@ -344,14 +372,18 @@ function drainAndProcessEvents(state) {
 
       case EVENTS.ORDER_SERVED_WRONG: {
         renderer.triggerCustomerPop(evt.slotIndex, 'wrong');
-        const localized = getFeedbackText(currentLang, {
+        const fbData = {
           textEs: evt.feedbackEs,
           textEn: evt.feedbackEn,
           textYue: evt.feedbackYue,
-        });
+        };
+        showLocalizedToast((lang) => {
+          const loc = getFeedbackText(lang, fbData);
+          return { title: evt.feedbackEs || loc, subtitle: lang === 'es' ? '' : loc };
+        }, 'warn', 3200);
+        const localized = getFeedbackText(currentLang, fbData);
         const title = evt.feedbackEs || localized;
         const sub = currentLang === 'es' ? '' : localized;
-        overlays.showToast(title, sub, 'warn', 3200);
         setFooterMessage(`⚠ ${title}${sub ? ` · ${sub}` : ''}`);
         if (evt.feedbackEs && !isMuted()) {
           speakSpanish(evt.feedbackEs, { rate: 0.96, interrupt: true });
@@ -367,7 +399,10 @@ function drainAndProcessEvents(state) {
       }
 
       case EVENTS.PLANCHA_BURNT: {
-        overlays.showToast(t(currentLang, 'station.burnt'), t(currentLang, 'banner.burnt'), 'warn', 2600);
+        showLocalizedToast((lang) => ({
+          title: t(lang, 'station.burnt'),
+          subtitle: t(lang, 'banner.burnt'),
+        }), 'warn', 2600);
         setFooterMessage(`🔥 ${t(currentLang, 'banner.burnt')}`);
         break;
       }
@@ -380,9 +415,10 @@ function drainAndProcessEvents(state) {
       }
 
       case EVENTS.FIESTA_FEVER_START: {
-        const title = currentLang === 'yue' ? '🎉 派對狂熱加倍！' : currentLang === 'en' ? '🎉 FIESTA FEVER!' : '🎉 ¡FIESTA FEVER!';
-        const sub = currentLang === 'yue' ? '連勝加倍 ×1.5 金幣同貼士！' : currentLang === 'en' ? 'Hot streak! ×1.5 coins & tips!' : '¡Racha ardiente! ×1.5 monedas y propinas.';
-        overlays.showToast(title, sub, 'good', 2600);
+        showLocalizedToast((lang) => ({
+          title: lang === 'yue' ? '🎉 派對狂熱加倍！' : lang === 'en' ? '🎉 FIESTA FEVER!' : '🎉 ¡FIESTA FEVER!',
+          subtitle: lang === 'yue' ? '連勝加倍 ×1.5 金幣同貼士！' : lang === 'en' ? 'Hot streak! ×1.5 coins & tips!' : '¡Racha ardiente! ×1.5 monedas y propinas.',
+        }), 'good', 2600);
         break;
       }
 
@@ -400,12 +436,15 @@ function drainAndProcessEvents(state) {
       }
 
       case EVENTS.CUSTOMER_LEFT_ANGRY: {
-        const sub = currentLang === 'yue'
-          ? (evt.lineYue || `剩餘聲譽：${evt.reputationLeft} ★`)
-          : currentLang === 'en'
-            ? (evt.lineEn || `Reputation left: ${evt.reputationLeft} ★`)
-            : `Reputación restante: ${evt.reputationLeft} ★`;
-        overlays.showToast(evt.lineEs || '¡Demasiada espera!', sub, 'warn', 2800);
+        const repLeft = evt.reputationLeft;
+        showLocalizedToast((lang) => ({
+          title: evt.lineEs || '¡Demasiada espera!',
+          subtitle: lang === 'yue'
+            ? (evt.lineYue || `剩餘聲譽：${repLeft} ★`)
+            : lang === 'en'
+              ? (evt.lineEn || `Reputation left: ${repLeft} ★`)
+              : `Reputación restante: ${repLeft} ★`,
+        }), 'warn', 2800);
         break;
       }
 
