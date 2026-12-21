@@ -140,7 +140,7 @@ export const BARRIO_OBJECTS = Object.freeze([
     approachY: 10.5 * TILE_SIZE,
     interactRadius: 34,
     spriteKey: 'door_apartment',
-    actionType: 'inspect',
+    actionType: 'enter_apartment',
     spanishLabel: 'Tu Apartamento',
     vocabKey: 'apartamento',
     solid: false,

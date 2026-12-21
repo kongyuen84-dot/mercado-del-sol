@@ -49,8 +49,16 @@
         </div>
       </div>
 
-      <!-- BARRIO MODE LEFT HUD -->
+      <!-- BARRIO & APARTMENT MODE LEFT HUD -->
       <div class="hud-left hidden" id="hud-left-barrio">
+        <button id="btn-exit-apartment" class="hud-btn hud-apt-exit hidden" type="button" title="Back to Plaza">
+          <span id="hud-lbl-exit-apt">← Plaza</span>
+        </button>
+
+        <button id="btn-toggle-decor" class="hud-btn hud-apt-decor hidden" type="button" title="Decorate Room">
+          <span id="hud-lbl-decor">🪑 Decorate</span>
+        </button>
+
         <button id="btn-barrio-avatar" class="hud-avatar-btn" type="button" title="Customize Avatar">
           <img id="hud-avatar-img" class="hud-avatar-img" alt="" width="24" height="28" />
           <span id="hud-avatar-name" class="hud-avatar-name">Sol</span>
@@ -117,6 +125,12 @@
     <!-- Main Interactive 16-Bit Pixel Stage -->
     <main class="stage-wrap" id="stage-wrap">
       <canvas id="plaza-canvas" class="plaza-canvas" aria-label="Barrio del Sol and Mercado del Sol interactive pixel-art canvas"></canvas>
+
+      <!-- Subtle Door / Sleep-to-Sunrise Transition Veil -->
+      <div id="fade-veil" class="fade-veil" aria-hidden="true"></div>
+
+      <!-- Non-blocking Apartment Decor Drawer -->
+      <section id="decor-drawer" class="decor-drawer hidden" aria-label="Apartment Decor"></section>
 
       <!-- Live non-blocking feedback / Day Intro toast -->
       <div id="toast-layer" class="toast-layer" aria-live="polite"></div>

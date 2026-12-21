@@ -385,9 +385,9 @@ export function createBarrioRenderer(canvas) {
       drawInteractPrompt(promptObj, viewCamX, viewCamY, tNow, lang);
     }
 
-    // 7. Subtle interactive plaza hint badge in bottom-left when idle
+    // 7. Subtle interactive plaza hint badge in bottom-left when idle (clean touch wording on <640px)
     if (barrioUi.showQuickHint) {
-      const hintTxt = bt(lang, 'inspect.interactPrompt');
+      const hintTxt = bt(lang, width < 640 ? 'inspect.tapPrompt' : 'inspect.interactPrompt');
       ctx.font = `800 10px ${FONT_CJK}`;
       const hw = Math.ceil(ctx.measureText(hintTxt).width) + 14;
       drawPixelBox(ctx, 10, height - 30, hw, 22, {

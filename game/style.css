@@ -1013,6 +1013,254 @@ body {
   padding: 0 8px;
 }
 
+.hud-apt-exit {
+  background: var(--cobalt);
+  color: var(--plaster);
+  font-size: 12px;
+  padding: 0 8px;
+}
+
+.hud-apt-decor {
+  background: #f4e1bc;
+  color: var(--espresso);
+  font-size: 12px;
+  padding: 0 8px;
+  box-shadow: inset 0 -2px 0 #cfb282, 2px 2px 0 var(--espresso);
+}
+
+.hud-apt-decor:hover {
+  background: #ffe7a8;
+  color: var(--espresso);
+}
+
+.hud-apt-decor.active {
+  background: var(--sun-gold);
+  color: var(--espresso);
+  box-shadow: inset 0 0 0 2px #fff5df, 2px 2px 0 var(--espresso);
+}
+
+/* Door & Sleep-to-Sunrise Transition Veil */
+.fade-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 22;
+  pointer-events: none;
+  opacity: 0;
+  background: #1b100b;
+  transition: opacity 0.22s ease;
+}
+
+.fade-veil.active {
+  opacity: 0.72;
+}
+
+.fade-veil.sunrise {
+  background: linear-gradient(180deg, #ff9f1c 0%, #ffe285 100%);
+  opacity: 0.82;
+}
+
+/* Non-blocking Bottom Apartment Decor Drawer */
+.decor-drawer {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 36px;
+  z-index: 24;
+  background: var(--plaster);
+  border: 3px solid var(--espresso);
+  box-shadow: inset 0 0 0 2px var(--sun-gold), 4px 4px 0 rgba(43, 24, 16, 0.65);
+  border-radius: 2px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  animation: pixelPopIn 0.14s steps(3);
+}
+
+.decor-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.decor-tabs {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.decor-tab {
+  padding: 4px 10px;
+  border: 2.5px solid var(--espresso);
+  border-radius: 2px;
+  background: var(--plaster-warm);
+  color: var(--espresso);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.decor-tab.active {
+  background: var(--cobalt);
+  color: var(--plaster);
+  box-shadow: inset 0 0 0 1.5px var(--sun-gold);
+}
+
+.decor-hint {
+  flex: 1 1 160px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--espresso-soft);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.decor-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.decor-item-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 175px;
+  padding: 6px 9px;
+  border: 2.5px solid var(--espresso);
+  border-radius: 2px;
+  background: #fffdf7;
+  color: var(--espresso);
+  font-family: var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: inset -2px -2px 0 var(--plaster-warm), 2px 2px 0 rgba(43, 24, 16, 0.25);
+}
+
+.decor-item-card.armed {
+  background: #fff2b2;
+  border-color: var(--terracotta);
+  box-shadow: 0 0 0 2px var(--sun-gold), 2px 2px 0 var(--espresso);
+}
+
+.decor-item-card.empty {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.decor-item-card.catalog-card {
+  cursor: default;
+  min-width: 195px;
+}
+
+.decor-thumb {
+  width: 40px;
+  height: 40px;
+  background: #f4e1bc;
+  border: 2px solid var(--espresso);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.decor-thumb img {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  max-width: 36px;
+  max-height: 36px;
+  object-fit: contain;
+}
+
+.decor-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.decor-name-es {
+  font-weight: 900;
+  font-size: 12px;
+  color: var(--cobalt-deep);
+  white-space: nowrap;
+}
+
+.decor-name-loc {
+  font-weight: 800;
+  font-size: 11px;
+  color: var(--terracotta-dark);
+  white-space: nowrap;
+}
+
+.decor-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--olive);
+}
+
+.decor-catalog-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.decor-owned {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--olive);
+}
+
+.decor-wall-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 2.5px solid var(--espresso);
+  border-radius: 2px;
+  background: #fffdf7;
+  color: var(--espresso);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 900;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 2px 2px 0 rgba(43, 24, 16, 0.25);
+}
+
+.decor-wall-card.armed {
+  background: #fff2b2;
+  border-color: var(--cobalt);
+  box-shadow: 0 0 0 2px var(--sun-gold), 2px 2px 0 var(--espresso);
+}
+
+.decor-wall-swatch {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--espresso);
+  display: inline-block;
+}
+
+.decor-wall-check {
+  color: var(--olive);
+  font-weight: 900;
+}
+
+.btn-xs {
+  padding: 3px 9px;
+  font-size: 11.5px;
+  border-width: 2px;
+  box-shadow: 0 2px 0 var(--espresso);
+}
+
 .hud-avatar-btn {
   display: inline-flex;
   align-items: center;
@@ -1414,8 +1662,34 @@ body {
   .hud-bar.barrio-mode #hud-left-barrio {
     display: contents;
   }
+  .hud-bar.barrio-mode #btn-exit-apartment {
+    order: 1;
+    padding: 0 5px;
+    font-size: 10.5px;
+  }
+  .hud-bar.barrio-mode #btn-toggle-decor {
+    order: 1;
+    padding: 0 5px;
+    font-size: 10.5px;
+  }
+  .hud-bar.barrio-mode.apt-mode #btn-barrio-avatar {
+    display: none;
+  }
   .hud-bar.barrio-mode #btn-barrio-avatar {
     order: 1;
+  }
+  .decor-drawer {
+    left: 6px;
+    right: 6px;
+    bottom: 30px;
+    padding: 6px 7px;
+  }
+  .decor-hint {
+    display: none;
+  }
+  .decor-item-card {
+    min-width: 150px;
+    padding: 5px 7px;
   }
   .hud-bar.barrio-mode #hud-time-pill {
     order: 1;

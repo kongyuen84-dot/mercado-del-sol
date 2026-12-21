@@ -149,6 +149,7 @@ export const CATEGORY_LABELS_I18N = Object.freeze({
   service: { en: 'Dining Style', yue: '堂食 / 外賣', es: 'Servicio' },
   expression: { en: 'Expressions', yue: '常用語', es: 'Frases' },
   barrio: { en: 'Barrio & Plaza', yue: '陽光社區', es: 'El Barrio' },
+  casa: { en: 'My Home', yue: '溫馨屋企', es: 'Mi Casa' },
 });
 
 export const UI_STRINGS = Object.freeze({
@@ -250,6 +251,7 @@ export const UI_STRINGS = Object.freeze({
     'cuaderno.listenBtn': '🔊 Listen',
     'cuaderno.lockedDesc': 'Discover by serving orders on the plaza',
     'cuaderno.lockedBarrio': 'Explore Barrio del Sol to unlock this Spanish word!',
+    'cuaderno.lockedCasa': 'Explore & decorate your apartment to unlock this Spanish word!',
     'cuaderno.closeBtn': 'Back to Stall',
     'cuaderno.backToBarrio': 'Back to Barrio',
 
@@ -371,6 +373,7 @@ export const UI_STRINGS = Object.freeze({
     'cuaderno.listenBtn': '🔊 聽發音',
     'cuaderno.lockedDesc': '繼續做生意就會解鎖呢個西班牙文詞彙',
     'cuaderno.lockedBarrio': '喺陽光社區行吓互動就會解鎖！',
+    'cuaderno.lockedCasa': '喺屋企行吓同佈置傢俬就會解鎖！',
     'cuaderno.closeBtn': '返去開檔',
     'cuaderno.backToBarrio': '返去社區',
 
@@ -492,6 +495,7 @@ export const UI_STRINGS = Object.freeze({
     'cuaderno.listenBtn': '🔊 Oír',
     'cuaderno.lockedDesc': 'Descúbrelo sirviendo pedidos en la plaza',
     'cuaderno.lockedBarrio': '¡Explora el barrio para desbloquear esta palabra!',
+    'cuaderno.lockedCasa': '¡Explora y decora tu apartamento para desbloquear esta palabra!',
     'cuaderno.closeBtn': 'Volver al puesto',
     'cuaderno.backToBarrio': 'Volver al Barrio',
 

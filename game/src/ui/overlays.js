@@ -103,9 +103,11 @@ export function createOverlays({ overlayRoot, toastLayer, callbacks }) {
         const entry = getCuadernoEntry(lang, raw);
         const discovered = discoveredKeys.has(entry.key);
         if (!discovered) {
-          const lockedMsg = entry.category === 'barrio'
-            ? t(lang, 'cuaderno.lockedBarrio')
-            : t(lang, 'cuaderno.lockedDesc');
+          const lockedMsg = entry.category === 'casa'
+            ? t(lang, 'cuaderno.lockedCasa')
+            : entry.category === 'barrio'
+              ? t(lang, 'cuaderno.lockedBarrio')
+              : t(lang, 'cuaderno.lockedDesc');
           return `
             <div class="stamp-card">
               <div class="stamp-top">

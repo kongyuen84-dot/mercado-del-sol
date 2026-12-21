@@ -1,17 +1,29 @@
 /**
- * Barrio del Sol — Persistent Sims-Style Neighborhood Life State (Block 1)
- * Manages customizable avatar, player position, Energy/Hunger/Mood needs, time-of-day,
+ * Barrio del Sol — Persistent Sims-Style Neighborhood & Apartment Life State (Blocks 1 & 2)
+ * Manages customizable avatar, plaza + apartment locations, Energy/Hunger/Mood needs, time-of-day,
+ * apartment furniture placement/catalog/wall styles, daily Spanish neighbor postcards,
  * shared coins/upgrades/Cuaderno progress with Mercado del Sol shifts, and localStorage persistence.
  * Safe no-op storage in headless Node.
  */
 
 import { UPGRADE_IDS } from '../engine/contract.js';
 import { BARRIO_SPAWN, MAP_PIXEL_WIDTH, MAP_PIXEL_HEIGHT, getObjectById } from './barrio-map.js';
+import {
+  APT_SPAWN,
+  APT_PIXEL_WIDTH,
+  APT_PIXEL_HEIGHT,
+  APARTMENT_FURNITURE_MAP,
+  APARTMENT_WALL_STYLE_MAP,
+  STARTER_FURNITURE_IDS,
+  DEFAULT_PLACED_FURNITURE,
+  isValidDecorTile,
+} from './apartment-map.js';
 
 export const BARRIO_STORAGE_KEY = 'mercado-del-sol-barrio-v1';
 export const TIME_SLOTS = Object.freeze(['morning', 'afternoon', 'evening', 'night']);
 export const MIN_SHIFT_ENERGY = 15;
 export const SNACK_COST = 4;
+export const DAILY_MAIL_COUNT = 5;
 
 export const DEFAULT_AVATAR = Object.freeze({
   name: 'Sol',
@@ -35,9 +47,25 @@ function defaultUpgrades() {
   return out;
 }
 
+function createDefaultApartment() {
+  return {
+    player: {
+      x: APT_SPAWN.x,
+      y: APT_SPAWN.y,
+      facing: APT_SPAWN.facing,
+    },
+    placedFurniture: DEFAULT_PLACED_FURNITURE.map((p) => ({ ...p })),
+    ownedFurniture: [...STARTER_FURNITURE_IDS],
+    wallStyle: 'cream',
+    mailReadDays: [],
+    nextFurnitureSeq: DEFAULT_PLACED_FURNITURE.length + 1,
+  };
+}
+
 function createInitialData() {
   return {
-    version: 1,
+    version: 2,
+    location: 'plaza', // 'plaza' | 'apartment'
     avatar: { ...DEFAULT_AVATAR },
     avatarCreated: false,
     player: {
@@ -45,6 +73,7 @@ function createInitialData() {
       y: BARRIO_SPAWN.y,
       facing: BARRIO_SPAWN.facing,
     },
+    apartment: createDefaultApartment(),
     needs: {
       energy: 90,
       hunger: 85,
@@ -73,6 +102,58 @@ function getStorage(customStorage) {
   return null;
 }
 
+function sanitizeApartment(parsedApt) {
+  const base = createDefaultApartment();
+  if (!parsedApt || typeof parsedApt !== 'object') return base;
+
+  const owned = Array.isArray(parsedApt.ownedFurniture)
+    ? parsedApt.ownedFurniture.filter((id) => typeof id === 'string' && Boolean(APARTMENT_FURNITURE_MAP[id]))
+    : [...base.ownedFurniture];
+  // Always ensure all 4 free starters are owned
+  for (const sid of STARTER_FURNITURE_IDS) {
+    if (!owned.includes(sid)) owned.push(sid);
+  }
+
+  const placed = Array.isArray(parsedApt.placedFurniture)
+    ? parsedApt.placedFurniture
+        .filter(
+          (p) =>
+            p &&
+            typeof p.uid === 'string' &&
+            typeof p.itemId === 'string' &&
+            Boolean(APARTMENT_FURNITURE_MAP[p.itemId]) &&
+            Number.isFinite(Number(p.tileX)) &&
+            Number.isFinite(Number(p.tileY))
+        )
+        .map((p) => ({
+          uid: p.uid,
+          itemId: p.itemId,
+          tileX: Math.trunc(Number(p.tileX)),
+          tileY: Math.trunc(Number(p.tileY)),
+        }))
+    : base.placedFurniture;
+
+  const wallStyle = APARTMENT_WALL_STYLE_MAP[parsedApt.wallStyle] ? parsedApt.wallStyle : base.wallStyle;
+  const mailReadDays = Array.isArray(parsedApt.mailReadDays)
+    ? Array.from(new Set(parsedApt.mailReadDays.map((d) => Math.trunc(Number(d))).filter((d) => d >= 1)))
+    : [];
+
+  return {
+    player: {
+      x: Math.max(8, Math.min(APT_PIXEL_WIDTH - 8, Number(parsedApt.player?.x ?? base.player.x))),
+      y: Math.max(8, Math.min(APT_PIXEL_HEIGHT - 8, Number(parsedApt.player?.y ?? base.player.y))),
+      facing: ['down', 'up', 'left', 'right'].includes(parsedApt.player?.facing)
+        ? parsedApt.player.facing
+        : base.player.facing,
+    },
+    placedFurniture: placed,
+    ownedFurniture: owned,
+    wallStyle,
+    mailReadDays,
+    nextFurnitureSeq: Math.max(placed.length + 1, Math.trunc(Number(parsedApt.nextFurnitureSeq) || placed.length + 1)),
+  };
+}
+
 export function createLifeState({ storageKey = BARRIO_STORAGE_KEY, storage = null, autoLoad = true } = {}) {
   const store = getStorage(storage);
   let data = createInitialData();
@@ -97,6 +178,7 @@ export function createLifeState({ storageKey = BARRIO_STORAGE_KEY, storage = nul
       const base = createInitialData();
       data = {
         ...base,
+        location: parsed.location === 'apartment' ? 'apartment' : 'plaza',
         avatar: {
           ...base.avatar,
           ...(parsed.avatar || {}),
@@ -108,6 +190,7 @@ export function createLifeState({ storageKey = BARRIO_STORAGE_KEY, storage = nul
           y: Math.max(8, Math.min(MAP_PIXEL_HEIGHT - 8, Number(parsed.player?.y ?? base.player.y))),
           facing: ['down', 'up', 'left', 'right'].includes(parsed.player?.facing) ? parsed.player.facing : base.player.facing,
         },
+        apartment: sanitizeApartment(parsed.apartment),
         needs: {
           energy: clamp(parsed.needs?.energy ?? base.needs.energy, 0, 100),
           hunger: clamp(parsed.needs?.hunger ?? base.needs.hunger, 0, 100),
@@ -121,8 +204,12 @@ export function createLifeState({ storageKey = BARRIO_STORAGE_KEY, storage = nul
           ...defaultUpgrades(),
           ...(parsed.upgrades || {}),
         },
-        cuaderno: Array.isArray(parsed.cuaderno) ? Array.from(new Set(parsed.cuaderno.filter((k) => typeof k === 'string'))) : [],
-        inspectedIds: Array.isArray(parsed.inspectedIds) ? Array.from(new Set(parsed.inspectedIds.filter((k) => typeof k === 'string'))) : [],
+        cuaderno: Array.isArray(parsed.cuaderno)
+          ? Array.from(new Set(parsed.cuaderno.filter((k) => typeof k === 'string')))
+          : [],
+        inspectedIds: Array.isArray(parsed.inspectedIds)
+          ? Array.from(new Set(parsed.inspectedIds.filter((k) => typeof k === 'string')))
+          : [],
         shiftsCompleted: Math.max(0, Math.trunc(Number(parsed.shiftsCompleted) || 0)),
       };
     } catch {
@@ -159,6 +246,15 @@ export function createLifeState({ storageKey = BARRIO_STORAGE_KEY, storage = nul
       data.player.facing = facing;
     }
     return data.player;
+  }
+
+  function moveApartmentPlayer(x, y, facing) {
+    data.apartment.player.x = Math.max(6, Math.min(APT_PIXEL_WIDTH - 6, Number(x) || data.apartment.player.x));
+    data.apartment.player.y = Math.max(6, Math.min(APT_PIXEL_HEIGHT - 6, Number(y) || data.apartment.player.y));
+    if (facing === 'down' || facing === 'up' || facing === 'left' || facing === 'right') {
+      data.apartment.player.facing = facing;
+    }
+    return data.apartment.player;
   }
 
   function stampVocab(keys) {
@@ -215,6 +311,189 @@ export function createLifeState({ storageKey = BARRIO_STORAGE_KEY, storage = nul
     };
   }
 
+  /* ==================== APARTMENT LIFE & DECOR ACTIONS (BLOCK 2) ==================== */
+
+  function enterApartment() {
+    data.location = 'apartment';
+    data.apartment.player = {
+      x: APT_SPAWN.x,
+      y: APT_SPAWN.y,
+      facing: APT_SPAWN.facing,
+    };
+    const newlyStamped = stampVocab(['apartamento', 'puerta']);
+    save();
+    return {
+      ok: true,
+      state: getState(),
+      newlyStamped,
+    };
+  }
+
+  function exitApartment() {
+    data.location = 'plaza';
+    const aptDoor = getObjectById('apartment_door');
+    if (aptDoor) {
+      data.player = {
+        x: aptDoor.approachX,
+        y: aptDoor.approachY,
+        facing: 'right',
+      };
+    }
+    save();
+    return {
+      ok: true,
+      state: getState(),
+    };
+  }
+
+  function sleepInBed() {
+    const prevEnergy = data.needs.energy;
+    const prevMood = data.needs.mood;
+    const prevHunger = data.needs.hunger;
+
+    data.needs.energy = 100;
+    data.needs.mood = clamp(data.needs.mood + 15, 0, 100);
+    data.needs.hunger = clamp(data.needs.hunger - 10, 0, 100);
+    data.worldDay += 1;
+    data.timeIndex = 0; // Fresh sunny morning!
+
+    const newlyStamped = stampVocab(['cama', 'dormir']);
+    save();
+    return {
+      ok: true,
+      worldDay: data.worldDay,
+      timeIndex: 0,
+      timeOfDay: TIME_SLOTS[0],
+      deltas: {
+        energy: data.needs.energy - prevEnergy,
+        mood: data.needs.mood - prevMood,
+        hunger: data.needs.hunger - prevHunger,
+      },
+      newlyStamped,
+      state: getState(),
+    };
+  }
+
+  function eatHomeSnack() {
+    const deltas = applyNeedsDelta({ hunger: 35, mood: 8, energy: -4 });
+    const newlyStamped = stampVocab(['cocina']);
+    save();
+    return {
+      ok: true,
+      deltas,
+      newlyStamped,
+      state: getState(),
+    };
+  }
+
+  function readDailyMail() {
+    const letterIndex = (Math.max(1, data.worldDay) - 1) % DAILY_MAIL_COUNT;
+    const isFirstReadToday = !data.apartment.mailReadDays.includes(data.worldDay);
+    if (isFirstReadToday) {
+      data.apartment.mailReadDays.push(data.worldDay);
+    }
+    const newlyStamped = stampVocab(['correo']);
+    save();
+    return {
+      ok: true,
+      worldDay: data.worldDay,
+      letterIndex,
+      isFirstReadToday,
+      newlyStamped,
+      state: getState(),
+    };
+  }
+
+  function getUnplacedOwnedCounts() {
+    const counts = {};
+    for (const id of data.apartment.ownedFurniture) {
+      counts[id] = (counts[id] || 0) + 1;
+    }
+    for (const placed of data.apartment.placedFurniture) {
+      if (counts[placed.itemId] > 0) {
+        counts[placed.itemId] -= 1;
+      }
+    }
+    return counts;
+  }
+
+  function placeFurniture(itemId, tileX, tileY) {
+    const cat = APARTMENT_FURNITURE_MAP[itemId];
+    if (!cat) return { ok: false, reason: 'unknown_item' };
+
+    const unplaced = getUnplacedOwnedCounts();
+    if (!unplaced[itemId] || unplaced[itemId] <= 0) {
+      return { ok: false, reason: 'not_owned_or_all_placed' };
+    }
+
+    const tx = Math.floor(tileX);
+    const ty = Math.floor(tileY);
+    if (!isValidDecorTile(tx, ty, itemId, data.apartment.placedFurniture)) {
+      return { ok: false, reason: 'invalid_tile' };
+    }
+
+    const placed = {
+      uid: `f-${data.apartment.nextFurnitureSeq++}`,
+      itemId,
+      tileX: tx,
+      tileY: ty,
+    };
+    data.apartment.placedFurniture.push(placed);
+    const newlyStamped = stampVocab(cat.vocabKey ? [cat.vocabKey] : []);
+    save();
+    return {
+      ok: true,
+      placed: { ...placed },
+      newlyStamped,
+      state: getState(),
+    };
+  }
+
+  function removeFurniture(uid) {
+    const idx = data.apartment.placedFurniture.findIndex((p) => p.uid === uid);
+    if (idx === -1) return { ok: false, reason: 'not_found' };
+    const [removed] = data.apartment.placedFurniture.splice(idx, 1);
+    save();
+    return {
+      ok: true,
+      removed: { ...removed },
+      state: getState(),
+    };
+  }
+
+  function buyCatalogFurniture(itemId) {
+    const cat = APARTMENT_FURNITURE_MAP[itemId];
+    if (!cat) return { ok: false, reason: 'unknown_item' };
+    if (data.coins < cat.price) {
+      return { ok: false, reason: 'insufficient_coins', cost: cat.price, coins: data.coins };
+    }
+    data.coins = Math.max(0, data.coins - cat.price);
+    data.apartment.ownedFurniture.push(itemId);
+    const newlyStamped = stampVocab(cat.vocabKey ? [cat.vocabKey] : []);
+    save();
+    return {
+      ok: true,
+      itemId,
+      cost: cat.price,
+      coinsLeft: data.coins,
+      newlyStamped,
+      state: getState(),
+    };
+  }
+
+  function setWallStyle(styleId) {
+    if (!APARTMENT_WALL_STYLE_MAP[styleId]) return { ok: false, reason: 'unknown_wall_style' };
+    data.apartment.wallStyle = styleId;
+    save();
+    return {
+      ok: true,
+      wallStyle: styleId,
+      state: getState(),
+    };
+  }
+
+  /* ==================== PLAZA OBJECT ACTIONS (BLOCK 1 + 2) ==================== */
+
   function performObjectAction(objectId, options = {}) {
     const obj = getObjectById(objectId);
     if (!obj) {
@@ -223,6 +502,37 @@ export function createLifeState({ storageKey = BARRIO_STORAGE_KEY, storage = nul
 
     if (!data.inspectedIds.includes(obj.id)) {
       data.inspectedIds.push(obj.id);
+    }
+
+    if (obj.actionType === 'enter_apartment') {
+      if (options.subAction === 'rest') {
+        const newlyStamped = stampVocab(['apartamento', 'descansar']);
+        const deltas = applyNeedsDelta({ energy: 18, mood: 5 });
+        advanceTime();
+        save();
+        return {
+          ok: true,
+          type: 'rest_portal',
+          messageKey: 'action.portalRested',
+          deltas,
+          vocabKey: obj.vocabKey,
+          newlyStamped,
+          openStall: false,
+          enterApartment: false,
+        };
+      }
+      const newlyStamped = stampVocab(['apartamento', 'puerta']);
+      save();
+      return {
+        ok: true,
+        type: 'enter_apartment',
+        messageKey: 'apt.entering',
+        deltas: {},
+        vocabKey: obj.vocabKey,
+        newlyStamped,
+        openStall: false,
+        enterApartment: true,
+      };
     }
 
     if (obj.actionType === 'open_stall') {
@@ -288,22 +598,6 @@ export function createLifeState({ storageKey = BARRIO_STORAGE_KEY, storage = nul
       };
     }
 
-    if (obj.id === 'apartment_door' && options.subAction === 'rest') {
-      const newlyStamped = stampVocab(['apartamento', 'descansar']);
-      const deltas = applyNeedsDelta({ energy: 18, mood: 5 });
-      advanceTime();
-      save();
-      return {
-        ok: true,
-        type: 'rest_portal',
-        messageKey: 'action.portalRested',
-        deltas,
-        vocabKey: obj.vocabKey,
-        newlyStamped,
-        openStall: false,
-      };
-    }
-
     if (obj.id === 'plaza_fountain') {
       const newlyStamped = stampVocab(['fuente', 'plaza']);
       const deltas = applyNeedsDelta({ mood: 6 });
@@ -319,8 +613,7 @@ export function createLifeState({ storageKey = BARRIO_STORAGE_KEY, storage = nul
       };
     }
 
-    // Standard inspect (apartment_door, tienda_door, notice_board, street_sign_east)
-    const extraVocab = obj.id === 'apartment_door' || obj.id === 'tienda_door' ? [obj.vocabKey, 'proximamente'] : [obj.vocabKey];
+    const extraVocab = obj.id === 'tienda_door' ? [obj.vocabKey, 'proximamente'] : [obj.vocabKey];
     const newlyStamped = stampVocab(extraVocab);
     save();
     return {
@@ -373,7 +666,6 @@ export function createLifeState({ storageKey = BARRIO_STORAGE_KEY, storage = nul
       if (passed) data.shiftsCompleted += 1;
       advanceTime();
     } else {
-      // Player peeked in and stepped right back out — minimal gentle cost, no time skip
       deltas = applyNeedsDelta({ energy: -2, hunger: 0, mood: 0 });
       save();
     }
@@ -406,11 +698,23 @@ export function createLifeState({ storageKey = BARRIO_STORAGE_KEY, storage = nul
     getState,
     setAvatar,
     movePlayer,
+    moveApartmentPlayer,
     stampVocab,
     performObjectAction,
     canStartShift,
     applyShiftOutcome,
     advanceTime,
+    // Block 2 Apartment & Decor API
+    enterApartment,
+    exitApartment,
+    sleepInBed,
+    eatHomeSnack,
+    readDailyMail,
+    getUnplacedOwnedCounts,
+    placeFurniture,
+    removeFurniture,
+    buyCatalogFurniture,
+    setWallStyle,
     save,
     load,
     resetAll,

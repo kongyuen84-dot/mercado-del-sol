@@ -1,8 +1,8 @@
 /**
- * Barrio del Sol · Mercado del Sol — Unified Frontend Entry Point
- * Wires walkable 16-bit Barrio plaza, Sims-style Life State & Create-a-Sim,
- * Mercado del Sol Tapas Stall simulation, trilingual UI (EN/粵語/ES),
- * Web Audio SFX/music, Spanish TTS voice, pixel VFX, and window.__GA__ bridge.
+ * Barrio del Sol · Mercado del Sol — Unified Frontend Entry Point (Blocks 1 & 2)
+ * Wires walkable 16-bit Barrio plaza, walk-in Tu Apartamento + Room Decor Mode,
+ * Sims-style Life State & Create-a-Sim, Mercado del Sol Tapas Stall simulation,
+ * trilingual UI (EN/粵語/ES), Web Audio SFX/music, Spanish TTS voice, pixel VFX, and window.__GA__.
  */
 
 import {
@@ -24,7 +24,15 @@ import {
   getFeedbackText,
   getOrderGloss,
 } from './data/i18n.js';
-import { bt, getTimeOfDayLabel, getBarrioObjectCopy } from './data/barrio-i18n.js';
+import {
+  bt,
+  getTimeOfDayLabel,
+  getBarrioObjectCopy,
+  getApartmentObjectCopy,
+  getDailyMailCopy,
+  getFurnitureLabel,
+  getWallStyleLabel,
+} from './data/barrio-i18n.js';
 import { createSimulation } from './engine/simulation.js';
 import { mountGABridge } from './engine/ga-bridge.js';
 import { createCanvasRenderer } from './render/canvas-renderer.js';
@@ -41,9 +49,23 @@ import {
   clampWalkTarget,
   getObjectById,
 } from './world/barrio-map.js';
+import {
+  APT_WIDTH,
+  APT_HEIGHT,
+  isApartmentWalkable,
+  resolveApartmentCollision,
+  getNearestApartmentInteractable,
+  findApartmentObjectAtPixel,
+  clampApartmentWalkTarget,
+  getApartmentObjectById,
+  isValidDecorTile,
+  findPlacedFurnitureAtTile,
+  getFurnitureCatalogItem,
+} from './world/apartment-map.js';
 import { createLifeState } from './world/life-state.js';
 import { getAvatarPreviewDataUrl } from './world/barrio-sprites.js';
 import { createBarrioRenderer } from './world/barrio-renderer.js';
+import { createApartmentRenderer } from './world/apartment-renderer.js';
 import { createBarrioOverlays } from './ui/barrio-overlays.js';
 import {
   unlock as unlockAudio,
@@ -58,11 +80,16 @@ import {
   syncFromState as syncAudioFromState,
   playSelect,
   playServeError,
+  playUpgrade,
   playFootstep,
   playInteract,
   playBenchRest,
   playSnackBite,
   playStallTransition,
+  playDoorTransition,
+  playSleepLullaby,
+  playDecorPlace,
+  playDecorPickup,
 } from './audio/sound-engine.js';
 import {
   speakSpanish,
@@ -99,12 +126,19 @@ function saveLang(lang) {
 // DOM References
 const gameRoot = document.getElementById('game-root');
 const canvas = document.getElementById('plaza-canvas');
+const fadeVeil = document.getElementById('fade-veil');
+const decorDrawerRoot = document.getElementById('decor-drawer');
 const hudBar = document.getElementById('hud-bar');
 const hudLeftStall = document.getElementById('hud-left-stall');
 const hudLeftBarrio = document.getElementById('hud-left-barrio');
 
 const btnBackBarrio = document.getElementById('btn-back-barrio');
 const hudLblBackBarrio = document.getElementById('hud-lbl-back-barrio');
+const btnExitApartment = document.getElementById('btn-exit-apartment');
+const hudLblExitApt = document.getElementById('hud-lbl-exit-apt');
+const btnToggleDecor = document.getElementById('btn-toggle-decor');
+const hudLblDecor = document.getElementById('hud-lbl-decor');
+
 const hudDayLabel = document.getElementById('hud-day-label');
 const hudDaySub = document.getElementById('hud-day-sub');
 const hudOrdersPill = document.getElementById('hud-orders-pill');
@@ -116,7 +150,6 @@ const hudRepStars = document.getElementById('hud-rep-stars');
 const hudStreakPill = document.getElementById('hud-streak-pill');
 const hudStreakVal = document.getElementById('hud-streak-value');
 
-// Barrio HUD elements
 const btnBarrioAvatar = document.getElementById('btn-barrio-avatar');
 const hudAvatarImg = document.getElementById('hud-avatar-img');
 const hudAvatarName = document.getElementById('hud-avatar-name');
@@ -165,13 +198,14 @@ const sim = createSimulation({ autoStart: false });
 const life = createLifeState({ autoLoad: true });
 const stallRenderer = createCanvasRenderer(canvas);
 const barrioRenderer = createBarrioRenderer(canvas);
+const apartmentRenderer = createApartmentRenderer(canvas);
 const vfx = createVfxSystem();
 
 let currentLang = loadSavedLang();
 vfx.setLanguage?.(currentLang);
 document.documentElement.lang = currentLang === 'yue' ? 'zh-HK' : currentLang;
 
-let appMode = 'title'; // 'title' | 'barrio' | 'stall'
+let appMode = 'title'; // 'title' | 'barrio' | 'apartment' | 'stall'
 let currentState = sim.getState();
 let lastFrameTime = performance.now();
 let simAccumulatorMs = 0;
@@ -180,39 +214,58 @@ let activeToastSpec = null;
 let shiftEnteredFromBarrio = false;
 let shiftOutcomeApplied = false;
 let shiftStartCoins = 0;
+let veilTimer = null;
 
-// Barrio walking state
+// Walking & Decor states
 const keysHeld = new Set();
 const barrioUi = {
   nowMs: lastFrameTime,
   lang: currentLang,
   walkFrame: 0,
   walkAnimMs: 0,
-  walkTarget: null, // { x, y, targetObjectId, path: [{x,y}...] }
+  walkTarget: null,
   nearestObject: null,
   hoverObject: null,
   showQuickHint: false,
 };
 
-/**
- * Compact 4-way + smoothed BFS pathfinder on the 32x22 tilemap so tap-to-walk
- * smoothly routes around lampposts, trees, benches, and the fountain without snagging.
- */
-function computeBarrioPath(startX, startY, goalX, goalY) {
-  const sTx = Math.max(0, Math.min(MAP_WIDTH - 1, Math.floor(startX / TILE_SIZE)));
-  const sTy = Math.max(0, Math.min(MAP_HEIGHT - 1, Math.floor(startY / TILE_SIZE)));
-  let gTx = Math.max(0, Math.min(MAP_WIDTH - 1, Math.floor(goalX / TILE_SIZE)));
-  let gTy = Math.max(0, Math.min(MAP_HEIGHT - 1, Math.floor(goalY / TILE_SIZE)));
+const aptUi = {
+  nowMs: lastFrameTime,
+  lang: currentLang,
+  walkFrame: 0,
+  walkAnimMs: 0,
+  walkTarget: null,
+  nearestObject: null,
+  hoverObject: null,
+  showQuickHint: false,
+  decorMode: false,
+  selectedDecorItemId: null,
+  hoverTile: null,
+};
 
-  if (!isWalkable(gTx, gTy)) {
-    // Find nearest walkable tile around goal
+const uiState = {
+  hoverHit: null,
+  dragState: null,
+  nowMs: lastFrameTime,
+  lang: currentLang,
+};
+
+/* ==================== GRID BFS PATHFINDERS (PLAZA & APARTMENT) ==================== */
+
+function computeGridPath(startX, startY, goalX, goalY, gridW, gridH, checkWalkable) {
+  const sTx = Math.max(0, Math.min(gridW - 1, Math.floor(startX / TILE_SIZE)));
+  const sTy = Math.max(0, Math.min(gridH - 1, Math.floor(startY / TILE_SIZE)));
+  let gTx = Math.max(0, Math.min(gridW - 1, Math.floor(goalX / TILE_SIZE)));
+  let gTy = Math.max(0, Math.min(gridH - 1, Math.floor(goalY / TILE_SIZE)));
+
+  if (!checkWalkable(gTx, gTy)) {
     let best = null;
     for (let r = 1; r <= 3 && !best; r++) {
       for (let dy = -r; dy <= r; dy++) {
         for (let dx = -r; dx <= r; dx++) {
           const nx = gTx + dx;
           const ny = gTy + dy;
-          if (isWalkable(nx, ny)) {
+          if (nx >= 0 && ny >= 0 && nx < gridW && ny < gridH && checkWalkable(nx, ny)) {
             const d = dx * dx + dy * dy;
             if (!best || d < best.d) best = { nx, ny, d };
           }
@@ -229,11 +282,11 @@ function computeBarrioPath(startX, startY, goalX, goalY) {
     return [{ x: goalX, y: goalY }];
   }
 
-  const total = MAP_WIDTH * MAP_HEIGHT;
+  const total = gridW * gridH;
   const parent = new Int32Array(total).fill(-1);
   const visited = new Uint8Array(total);
-  const startIdx = sTy * MAP_WIDTH + sTx;
-  const goalIdx = gTy * MAP_WIDTH + gTx;
+  const startIdx = sTy * gridW + sTx;
+  const goalIdx = gTy * gridW + gTx;
 
   const queue = [startIdx];
   visited[startIdx] = 1;
@@ -247,15 +300,15 @@ function computeBarrioPath(startX, startY, goalX, goalY) {
       found = true;
       break;
     }
-    const cx = cur % MAP_WIDTH;
-    const cy = Math.floor(cur / MAP_WIDTH);
+    const cx = cur % gridW;
+    const cy = Math.floor(cur / gridW);
     for (const [dx, dy] of dirs) {
       const nx = cx + dx;
       const ny = cy + dy;
-      if (nx < 0 || ny < 0 || nx >= MAP_WIDTH || ny >= MAP_HEIGHT) continue;
-      const nIdx = ny * MAP_WIDTH + nx;
+      if (nx < 0 || ny < 0 || nx >= gridW || ny >= gridH) continue;
+      const nIdx = ny * gridW + nx;
       if (visited[nIdx]) continue;
-      if (!isWalkable(nx, ny)) continue;
+      if (!checkWalkable(nx, ny)) continue;
       visited[nIdx] = 1;
       parent[nIdx] = cur;
       queue.push(nIdx);
@@ -269,25 +322,29 @@ function computeBarrioPath(startX, startY, goalX, goalY) {
   const tiles = [];
   let cur = goalIdx;
   while (cur !== -1 && cur !== startIdx) {
-    const tx = cur % MAP_WIDTH;
-    const ty = Math.floor(cur / MAP_WIDTH);
+    const tx = cur % gridW;
+    const ty = Math.floor(cur / gridW);
     tiles.push({ x: (tx + 0.5) * TILE_SIZE, y: (ty + 0.5) * TILE_SIZE });
     cur = parent[cur];
   }
   tiles.reverse();
-  // Replace final waypoint with exact goal coordinates if walkable
-  if (tiles.length > 0 && isWalkable(Math.floor(goalX / TILE_SIZE), Math.floor(goalY / TILE_SIZE))) {
+  if (tiles.length > 0 && checkWalkable(Math.floor(goalX / TILE_SIZE), Math.floor(goalY / TILE_SIZE))) {
     tiles[tiles.length - 1] = { x: goalX, y: goalY };
   }
   return tiles;
 }
 
-const uiState = {
-  hoverHit: null,
-  dragState: null,
-  nowMs: lastFrameTime,
-  lang: currentLang,
-};
+/* ==================== UI / HUD / TRANSITION HELPERS ==================== */
+
+function flashTransitionVeil(kind = 'door', durationMs = 260) {
+  if (!fadeVeil) return;
+  if (veilTimer) clearTimeout(veilTimer);
+  fadeVeil.className = kind === 'sunrise' ? 'fade-veil sunrise' : 'fade-veil active';
+  veilTimer = setTimeout(() => {
+    fadeVeil.className = 'fade-veil';
+    veilTimer = null;
+  }, durationMs);
+}
 
 function getAudioStateSnapshot() {
   return {
@@ -301,6 +358,16 @@ function setFooterMessage(msg) {
   if (footerStatus && msg) {
     footerStatus.textContent = msg;
   }
+}
+
+function getBarrioFooterHint(lang) {
+  const narrow = typeof window !== 'undefined' && window.innerWidth <= 640;
+  return narrow ? bt(lang, 'barrio.footerCompact') : bt(lang, 'footer.barrioControls');
+}
+
+function getApartmentFooterHint(lang) {
+  const narrow = typeof window !== 'undefined' && window.innerWidth <= 640;
+  return narrow ? bt(lang, 'apt.footerCompact') : bt(lang, 'apt.footerDesktop');
 }
 
 function showLocalizedToast(builderFn, tone = 'info', durationMs = 3400) {
@@ -344,45 +411,71 @@ function isAnyModalOpen() {
   return overlays.isModalOpen() || barrioOverlays.isOpen();
 }
 
-function getBarrioFooterHint(lang) {
-  const narrow = typeof window !== 'undefined' && window.innerWidth <= 640;
-  return narrow ? bt(lang, 'barrio.footerCompact') : bt(lang, 'footer.barrioControls');
+function syncDecorDrawer() {
+  const open = appMode === 'apartment' && aptUi.decorMode && !isAnyModalOpen();
+  btnToggleDecor?.classList.toggle('active', aptUi.decorMode);
+  if (hudLblDecor) {
+    const narrow = typeof window !== 'undefined' && window.innerWidth <= 640;
+    hudLblDecor.textContent = aptUi.decorMode
+      ? (narrow ? '✓' : bt(currentLang, 'decor.doneBtn'))
+      : (narrow ? '🎨' : bt(currentLang, 'decor.btn').replace(/^🪑\s*/, '🎨 '));
+  }
+  barrioOverlays.renderDecorDrawer({
+    open,
+    lifeState: life.getState(),
+    unplacedCounts: life.getUnplacedOwnedCounts(),
+    selectedItemId: aptUi.selectedDecorItemId,
+    lang: currentLang,
+  });
 }
 
 function renderActiveOverlays() {
-  if (appMode === 'barrio' && barrioOverlays.isOpen() && !overlays.isModalOpen()) {
+  const inWorld = appMode === 'barrio' || appMode === 'apartment';
+  if (inWorld && barrioOverlays.isOpen() && !overlays.isModalOpen()) {
     barrioOverlays.render(life.getState(), currentLang);
+    syncDecorDrawer();
     return;
   }
-  if (appMode === 'barrio' && !overlays.isModalOpen()) {
+  if (inWorld && !overlays.isModalOpen()) {
     overlayRoot.className = 'overlay-root';
     overlayRoot.innerHTML = '';
     overlays.invalidate();
+    syncDecorDrawer();
     return;
   }
   const ls = life.getState();
   overlays.render(getCombinedOverlayState(), getAudioStateSnapshot(), currentLang, {
-    inBarrio: appMode === 'barrio',
+    inBarrio: inWorld,
     savedMeta: {
       hasSave: Boolean(ls.avatarCreated),
       name: ls.avatar?.name || 'Sol',
     },
   });
+  syncDecorDrawer();
 }
 
 function syncModeChrome() {
-  const isBarrio = appMode === 'barrio';
+  const inWorld = appMode === 'barrio' || appMode === 'apartment';
+  const isApt = appMode === 'apartment';
   const isTitle = appMode === 'title';
-  hudLeftStall.classList.toggle('hidden', isBarrio);
-  hudLeftBarrio.classList.toggle('hidden', !isBarrio);
-  hudBar.classList.toggle('barrio-mode', isBarrio);
-  gameRoot?.classList.toggle('barrio-active', isBarrio);
-  btnBackBarrio?.classList.toggle('hidden', isTitle || isBarrio);
-  footerKeysStall.classList.toggle('hidden', isBarrio);
-  footerKeysBarrio.classList.toggle('hidden', !isBarrio);
-  if (isBarrio) {
+
+  hudLeftStall.classList.toggle('hidden', inWorld);
+  hudLeftBarrio.classList.toggle('hidden', !inWorld);
+  hudBar.classList.toggle('barrio-mode', inWorld);
+  hudBar.classList.toggle('apt-mode', isApt);
+  gameRoot?.classList.toggle('barrio-active', inWorld);
+
+  btnBackBarrio?.classList.toggle('hidden', isTitle || inWorld);
+  btnExitApartment?.classList.toggle('hidden', !isApt);
+  btnToggleDecor?.classList.toggle('hidden', !isApt);
+
+  footerKeysStall.classList.toggle('hidden', inWorld);
+  footerKeysBarrio.classList.toggle('hidden', !inWorld);
+
+  if (inWorld) {
     hudBar.classList.remove('fever-mode');
   }
+  syncDecorDrawer();
 }
 
 function updateBarrioHud() {
@@ -420,6 +513,7 @@ function syncLangUi() {
   document.documentElement.lang = currentLang === 'yue' ? 'zh-HK' : currentLang;
   uiState.lang = currentLang;
   barrioUi.lang = currentLang;
+  aptUi.lang = currentLang;
   vfx.setLanguage?.(currentLang);
 
   if (hudLangSwitcher) {
@@ -432,6 +526,9 @@ function syncLangUi() {
 
   if (hudLblBackBarrio) hudLblBackBarrio.textContent = bt(currentLang, 'hud.backToBarrio');
   if (btnBackBarrio) btnBackBarrio.title = bt(currentLang, 'hud.returnToBarrio');
+  if (hudLblExitApt) hudLblExitApt.textContent = bt(currentLang, 'apt.backToPlaza');
+  if (btnExitApartment) btnExitApartment.title = bt(currentLang, 'apt.backToPlaza');
+  if (btnToggleDecor) btnToggleDecor.title = bt(currentLang, 'decor.btn');
   if (btnBarrioAvatar) btnBarrioAvatar.title = bt(currentLang, 'hud.customize');
   if (hudLblCuaderno) hudLblCuaderno.textContent = t(currentLang, 'hud.cuaderno');
   if (hudLblVoice) hudLblVoice.textContent = t(currentLang, 'hud.voice');
@@ -456,6 +553,8 @@ function syncLangUi() {
   if (fkbInteract) fkbInteract.textContent = bt(currentLang, 'footer.keyInteract');
   if (fkbNotebook) fkbNotebook.textContent = t(currentLang, 'hud.cuaderno');
   if (fkbHelp) fkbHelp.textContent = t(currentLang, 'footer.keyHelp');
+
+  syncDecorDrawer();
 }
 
 function setLanguage(newLang) {
@@ -467,7 +566,9 @@ function setLanguage(newLang) {
   updateHud(currentState);
   updateBarrioHud();
   refreshActiveToast();
-  setFooterMessage(appMode === 'barrio' ? getBarrioFooterHint(currentLang) : t(currentLang, 'footer.status'));
+  if (appMode === 'barrio') setFooterMessage(getBarrioFooterHint(currentLang));
+  else if (appMode === 'apartment') setFooterMessage(getApartmentFooterHint(currentLang));
+  else setFooterMessage(t(currentLang, 'footer.status'));
   overlays.invalidate();
   barrioOverlays.invalidate();
   renderActiveOverlays();
@@ -539,13 +640,21 @@ function updateHud(state) {
   syncHudAudioButtons();
 }
 
-/* ==================== BARRIO DEL SOL MODE TRANSITIONS ==================== */
+/* ==================== MODE TRANSITIONS (PLAZA ↔ APARTMENT ↔ STALL) ==================== */
 
-function enterBarrioMode({ openCas = false } = {}) {
+function enterBarrioMode({ openCas = false, restoreSavedLocation = false } = {}) {
+  const lsCheck = life.getState();
+  if (restoreSavedLocation && !openCas && lsCheck.location === 'apartment') {
+    enterApartmentMode({ silent: true });
+    return;
+  }
+
   appMode = 'barrio';
   keysHeld.clear();
   barrioUi.walkTarget = null;
   barrioUi.hoverObject = null;
+  aptUi.decorMode = false;
+  aptUi.selectedDecorItemId = null;
   uiState.dragState = null;
   overlays.closeModal();
   barrioOverlays.close();
@@ -554,7 +663,6 @@ function enterBarrioMode({ openCas = false } = {}) {
 
   const lsBefore = life.getState();
   if (!openCas && !lsBefore.avatarCreated) {
-    // 1-click instant start: persist default avatar immediately so user walks right in!
     life.setAvatar(lsBefore.avatar);
   }
 
@@ -570,6 +678,62 @@ function enterBarrioMode({ openCas = false } = {}) {
     barrioOverlays.openCreateASim(ls.avatar, { isEdit: Boolean(ls.avatarCreated) });
   }
   renderActiveOverlays();
+}
+
+function enterApartmentMode({ silent = false } = {}) {
+  life.enterApartment();
+  appMode = 'apartment';
+  keysHeld.clear();
+  barrioUi.walkTarget = null;
+  aptUi.walkTarget = null;
+  aptUi.hoverObject = null;
+  aptUi.decorMode = false;
+  aptUi.selectedDecorItemId = null;
+  aptUi.hoverTile = null;
+  overlays.closeModal();
+  barrioOverlays.close();
+  stopSpeaking();
+  vfx.clear();
+
+  if (!silent) {
+    flashTransitionVeil('door', 240);
+    playDoorTransition(true);
+    showLocalizedToast((lang) => ({ title: bt(lang, 'apt.entering'), subtitle: '' }), 'info', 2600);
+  }
+
+  syncModeChrome();
+  apartmentRenderer.resize();
+  updateBarrioHud();
+  setMusicIntensity(0);
+  setFooterMessage(getApartmentFooterHint(currentLang));
+  renderActiveOverlays();
+}
+
+function exitApartmentMode() {
+  unlockAudio();
+  aptUi.decorMode = false;
+  aptUi.selectedDecorItemId = null;
+  life.exitApartment();
+  flashTransitionVeil('door', 240);
+  playDoorTransition(false);
+  enterBarrioMode({ openCas: false, restoreSavedLocation: false });
+  showLocalizedToast((lang) => ({ title: bt(lang, 'apt.exiting'), subtitle: '' }), 'info', 2200);
+}
+
+function setDecorMode(enabled) {
+  if (appMode !== 'apartment') return;
+  aptUi.decorMode = Boolean(enabled);
+  aptUi.walkTarget = null;
+  if (!aptUi.decorMode) {
+    aptUi.selectedDecorItemId = null;
+  } else {
+    // Auto-select first unplaced item if available so player can place in 1 tap!
+    const counts = life.getUnplacedOwnedCounts();
+    const firstAvail = Object.keys(counts).find((id) => counts[id] > 0) || null;
+    aptUi.selectedDecorItemId = firstAvail;
+  }
+  barrioOverlays.invalidate();
+  syncDecorDrawer();
 }
 
 function launchStallShiftFromBarrio() {
@@ -592,6 +756,7 @@ function launchStallShiftFromBarrio() {
   playStallTransition(true);
   keysHeld.clear();
   barrioUi.walkTarget = null;
+  aptUi.decorMode = false;
   barrioOverlays.close();
   overlays.closeModal();
 
@@ -641,7 +806,7 @@ function returnToBarrioFromStall() {
 
   shiftEnteredFromBarrio = false;
   playStallTransition(false);
-  enterBarrioMode({ openCas: false });
+  enterBarrioMode({ openCas: false, restoreSavedLocation: false });
   showLocalizedToast(
     (lang) => ({ title: bt(lang, 'action.shiftBack'), subtitle: '' }),
     'good',
@@ -664,6 +829,25 @@ function openBarrioObjectInspector(objectId) {
     speakSpanish(copy.spanishLine, { rate: 0.94, interrupt: true });
   }
   barrioOverlays.openInspector(obj.id, { newlyStamped });
+  setAudioPaused(true);
+  renderActiveOverlays();
+}
+
+function openApartmentObjectInspector(objectId) {
+  const obj = getApartmentObjectById(objectId);
+  if (!obj) return;
+  playInteract();
+  let newlyStamped = false;
+  if (obj.vocabKey) {
+    const stamped = life.stampVocab([obj.vocabKey]);
+    newlyStamped = stamped.length > 0;
+    life.save();
+  }
+  const copy = getApartmentObjectCopy(currentLang, obj.id);
+  if (copy?.spanishLine && !isMuted()) {
+    speakSpanish(copy.spanishLine, { rate: 0.94, interrupt: true });
+  }
+  barrioOverlays.openApartmentInspector(obj.id, { newlyStamped });
   setAudioPaused(true);
   renderActiveOverlays();
 }
@@ -867,6 +1051,7 @@ function dispatchAction(actionOrId) {
 
 const barrioOverlays = createBarrioOverlays({
   overlayRoot,
+  decorDrawerRoot,
   callbacks: {
     onTickSound() {
       unlockAudio();
@@ -892,11 +1077,11 @@ const barrioOverlays = createBarrioOverlays({
       renderActiveOverlays();
       showLocalizedToast(
         (lang) => ({
-          title: `${finalAvatar.name} · ${bt(lang, 'hud.barrioTitle')}`,
-          subtitle: bt(lang, 'title.barrioHint'),
+          title: `${finalAvatar.name} · ${bt(lang, appMode === 'apartment' ? 'apt.title' : 'hud.barrioTitle')}`,
+          subtitle: bt(lang, 'cas.saveBtn'),
         }),
         'good',
-        3200
+        2600
       );
     },
     onObjectAction(objectId, act) {
@@ -904,6 +1089,10 @@ const barrioOverlays = createBarrioOverlays({
       setAudioPaused(false);
       if (act === 'open_stall') {
         launchStallShiftFromBarrio();
+        return;
+      }
+      if (act === 'enter_apartment') {
+        enterApartmentMode();
         return;
       }
       if (act === 'rest_bench') {
@@ -922,20 +1111,130 @@ const barrioOverlays = createBarrioOverlays({
         renderActiveOverlays();
         return;
       }
-      if (act === 'apartment_rest') {
-        const res = life.performObjectAction('apartment_door', { subAction: 'rest' });
-        playBenchRest();
-        updateBarrioHud();
-        showLocalizedToast((lang) => ({ title: bt(lang, res.messageKey || 'action.portalRested'), subtitle: '' }), 'good', 2800);
-        renderActiveOverlays();
-        return;
-      }
       if (act === 'fountain_refresh') {
         const res = life.performObjectAction('plaza_fountain');
         playInteract();
         updateBarrioHud();
         showLocalizedToast((lang) => ({ title: bt(lang, res.messageKey || 'action.fountainRefresh'), subtitle: '' }), 'good', 2600);
         renderActiveOverlays();
+      }
+    },
+    onApartmentAction(objectId, act) {
+      unlockAudio();
+      setAudioPaused(false);
+      if (act === 'apt_sleep') {
+        const res = life.sleepInBed();
+        flashTransitionVeil('sunrise', 520);
+        playSleepLullaby();
+        updateBarrioHud();
+        const newDay = res.worldDay || life.getState().worldDay;
+        showLocalizedToast(
+          (lang) => ({ title: bt(lang, 'apt.sleepDone', { day: newDay }), subtitle: '' }),
+          'good',
+          3400
+        );
+        renderActiveOverlays();
+        return;
+      }
+      if (act === 'apt_snack') {
+        life.eatHomeSnack();
+        playSnackBite();
+        updateBarrioHud();
+        showLocalizedToast((lang) => ({ title: bt(lang, 'apt.snackDone'), subtitle: '' }), 'good', 2800);
+        renderActiveOverlays();
+        return;
+      }
+      if (act === 'apt_mirror') {
+        playSelect();
+        barrioOverlays.openCreateASim(life.getState().avatar, { isEdit: true });
+        setAudioPaused(true);
+        renderActiveOverlays();
+        return;
+      }
+      if (act === 'apt_mail') {
+        const res = life.readDailyMail();
+        playInteract();
+        const dayNum = res.worldDay || life.getState().worldDay;
+        const letter = getDailyMailCopy(currentLang, dayNum);
+        if (letter?.spanish && !isMuted()) {
+          speakSpanish(letter.spanish, { rate: 0.92, interrupt: true });
+        }
+        barrioOverlays.openMailPostcard(dayNum, { newlyStamped: Boolean(res.newlyStamped) });
+        setAudioPaused(true);
+        renderActiveOverlays();
+        return;
+      }
+      if (act === 'apt_exit') {
+        exitApartmentMode();
+      }
+    },
+    onToggleDecor(open) {
+      unlockAudio();
+      playSelect();
+      setDecorMode(open);
+    },
+    onDecorRefresh() {
+      unlockAudio();
+      playSelect();
+      syncDecorDrawer();
+    },
+    onDecorSelect(itemId) {
+      unlockAudio();
+      playSelect();
+      aptUi.selectedDecorItemId = aptUi.selectedDecorItemId === itemId ? null : itemId;
+      barrioOverlays.invalidate();
+      syncDecorDrawer();
+    },
+    onDecorBuy(itemId) {
+      unlockAudio();
+      const cat = getFurnitureCatalogItem(itemId);
+      const res = life.buyCatalogFurniture(itemId);
+      if (!res.ok) {
+        playServeError();
+        if (cat) {
+          showLocalizedToast(
+            (lang) => ({
+              title: bt(lang, 'decor.noCoinsToast', { item: getFurnitureLabel(lang, itemId), price: cat.price }),
+              subtitle: '',
+            }),
+            'warn',
+            2600
+          );
+        }
+        return;
+      }
+      playUpgrade();
+      updateBarrioHud();
+      aptUi.selectedDecorItemId = itemId;
+      barrioOverlays.setDecorTab('owned');
+      barrioOverlays.invalidate();
+      syncDecorDrawer();
+      if (cat) {
+        showLocalizedToast(
+          (lang) => ({
+            title: bt(lang, 'decor.boughtToast', { item: getFurnitureLabel(lang, itemId), price: cat.price }),
+            subtitle: '',
+          }),
+          'good',
+          2800
+        );
+      }
+    },
+    onDecorWall(wallId) {
+      unlockAudio();
+      const res = life.setWallStyle(wallId);
+      if (res.ok) {
+        playDecorPickup();
+        barrioOverlays.invalidate();
+        syncDecorDrawer();
+        showLocalizedToast(
+          (lang) => ({
+            title: bt(lang, 'decor.wallChanged', { wall: getWallStyleLabel(lang, wallId) }),
+            subtitle: '',
+          }),
+          'good',
+          2000
+        );
       }
     },
   },
@@ -951,12 +1250,12 @@ const overlays = createOverlays({
     onExploreBarrio() {
       unlockAudio();
       playStallTransition(false);
-      enterBarrioMode({ openCas: false });
+      enterBarrioMode({ openCas: false, restoreSavedLocation: true });
     },
     onCustomizeLook() {
       unlockAudio();
       playSelect();
-      enterBarrioMode({ openCas: true });
+      enterBarrioMode({ openCas: true, restoreSavedLocation: false });
     },
     onReturnToBarrio() {
       returnToBarrioFromStall();
@@ -1004,9 +1303,9 @@ const overlays = createOverlays({
       unlockAudio();
       stopSpeaking();
       vfx.clear();
-      if (appMode === 'barrio') {
+      if (appMode === 'barrio' || appMode === 'apartment') {
         life.resetAll();
-        enterBarrioMode({ openCas: true });
+        enterBarrioMode({ openCas: true, restoreSavedLocation: false });
         return;
       }
       appMode = 'stall';
@@ -1026,11 +1325,26 @@ btnBackBarrio?.addEventListener('click', () => {
   returnToBarrioFromStall();
 });
 
+btnExitApartment?.addEventListener('click', () => {
+  if (appMode === 'apartment') exitApartmentMode();
+});
+
+btnToggleDecor?.addEventListener('click', () => {
+  if (appMode !== 'apartment') return;
+  unlockAudio();
+  playSelect();
+  if (barrioOverlays.isOpen()) barrioOverlays.close();
+  if (overlays.isModalOpen()) overlays.closeModal();
+  setDecorMode(!aptUi.decorMode);
+  renderActiveOverlays();
+});
+
 btnBarrioAvatar?.addEventListener('click', () => {
-  if (appMode !== 'barrio') return;
+  if (appMode !== 'barrio' && appMode !== 'apartment') return;
   unlockAudio();
   playSelect();
   overlays.closeModal();
+  aptUi.decorMode = false;
   barrioOverlays.openCreateASim(life.getState().avatar, { isEdit: true });
   setAudioPaused(true);
   renderActiveOverlays();
@@ -1103,10 +1417,16 @@ function getCanvasCoords(e) {
 
 function updateCursor(hit) {
   if (appMode === 'barrio') {
+    canvas.style.cursor = isAnyModalOpen() ? 'default' : (barrioUi.hoverObject ? 'pointer' : 'crosshair');
+    return;
+  }
+  if (appMode === 'apartment') {
     if (isAnyModalOpen()) {
       canvas.style.cursor = 'default';
+    } else if (aptUi.decorMode) {
+      canvas.style.cursor = 'pointer';
     } else {
-      canvas.style.cursor = barrioUi.hoverObject ? 'pointer' : 'crosshair';
+      canvas.style.cursor = aptUi.hoverObject ? 'pointer' : 'crosshair';
     }
     return;
   }
@@ -1145,7 +1465,7 @@ function handleBarrioCanvasTap(x, y) {
       barrioUi.walkTarget = null;
       openBarrioObjectInspector(clickedObj.id);
     } else {
-      const path = computeBarrioPath(ls.player.x, ls.player.y, clickedObj.approachX, clickedObj.approachY);
+      const path = computeGridPath(ls.player.x, ls.player.y, clickedObj.approachX, clickedObj.approachY, MAP_WIDTH, MAP_HEIGHT, isWalkable);
       barrioUi.walkTarget = {
         x: clickedObj.approachX,
         y: clickedObj.approachY,
@@ -1158,8 +1478,106 @@ function handleBarrioCanvasTap(x, y) {
   }
 
   const dest = clampWalkTarget(wx, wy, 5.5);
-  const path = computeBarrioPath(ls.player.x, ls.player.y, dest.x, dest.y);
+  const path = computeGridPath(ls.player.x, ls.player.y, dest.x, dest.y, MAP_WIDTH, MAP_HEIGHT, isWalkable);
   barrioUi.walkTarget = { x: dest.x, y: dest.y, targetObjectId: null, path };
+}
+
+function handleApartmentCanvasTap(x, y) {
+  const ls = life.getState();
+  const apt = ls.apartment;
+  const placed = apt.placedFurniture || [];
+
+  // In Decor Mode: tap green tile to place armed item, OR tap placed furniture to pick it back up!
+  if (aptUi.decorMode) {
+    const { tx, ty } = apartmentRenderer.screenToTile(x, y);
+    if (tx < 1 || tx > 12 || ty < 2 || ty > 9) return;
+
+    const armedId = aptUi.selectedDecorItemId;
+    if (armedId) {
+      if (isValidDecorTile(tx, ty, armedId, placed)) {
+        const res = life.placeFurniture(armedId, tx, ty);
+        if (res.ok) {
+          playDecorPlace();
+          const counts = life.getUnplacedOwnedCounts();
+          if ((counts[armedId] || 0) <= 0) {
+            aptUi.selectedDecorItemId = null;
+          }
+          barrioOverlays.invalidate();
+          syncDecorDrawer();
+          showLocalizedToast(
+            (lang) => ({ title: bt(lang, 'decor.placedToast', { item: getFurnitureLabel(lang, armedId) }), subtitle: '' }),
+            'good',
+            2000
+          );
+          return;
+        }
+      }
+      // If player clicked directly on an existing placed item while armed, pick it up!
+      const occ = findPlacedFurnitureAtTile(tx, ty, placed);
+      if (occ) {
+        const res = life.removeFurniture(occ.uid);
+        if (res.ok) {
+          playDecorPickup();
+          barrioOverlays.invalidate();
+          syncDecorDrawer();
+          showLocalizedToast(
+            (lang) => ({ title: bt(lang, 'decor.pickedToast', { item: getFurnitureLabel(lang, occ.itemId) }), subtitle: '' }),
+            'info',
+            2000
+          );
+          return;
+        }
+      }
+      playServeError();
+      showLocalizedToast((lang) => ({ title: bt(lang, 'decor.invalidTile'), subtitle: '' }), 'warn', 2000);
+      return;
+    }
+
+    // No item armed -> clicking any placed furniture picks it up into bag!
+    const occ = findPlacedFurnitureAtTile(tx, ty, placed);
+    if (occ) {
+      const res = life.removeFurniture(occ.uid);
+      if (res.ok) {
+        playDecorPickup();
+        barrioOverlays.invalidate();
+        syncDecorDrawer();
+        showLocalizedToast(
+          (lang) => ({ title: bt(lang, 'decor.pickedToast', { item: getFurnitureLabel(lang, occ.itemId) }), subtitle: '' }),
+          'info',
+          2000
+        );
+      }
+    }
+    return;
+  }
+
+  // Normal Walk & Interact inside Tu Apartamento
+  const { x: wx, y: wy } = apartmentRenderer.screenToWorld(x, y);
+  const clickedObj = findApartmentObjectAtPixel(wx, wy, 14);
+  const checkWalk = (tx, ty) => isApartmentWalkable(tx, ty, placed);
+
+  if (clickedObj) {
+    const dist = Math.hypot(apt.player.x - clickedObj.x, apt.player.y - clickedObj.y);
+    const approachDist = Math.hypot(apt.player.x - clickedObj.approachX, apt.player.y - clickedObj.approachY);
+    if (dist <= clickedObj.interactRadius + 8 || approachDist <= 16) {
+      aptUi.walkTarget = null;
+      openApartmentObjectInspector(clickedObj.id);
+    } else {
+      const path = computeGridPath(apt.player.x, apt.player.y, clickedObj.approachX, clickedObj.approachY, APT_WIDTH, APT_HEIGHT, checkWalk);
+      aptUi.walkTarget = {
+        x: clickedObj.approachX,
+        y: clickedObj.approachY,
+        targetObjectId: clickedObj.id,
+        path,
+      };
+      playSelect();
+    }
+    return;
+  }
+
+  const dest = clampApartmentWalkTarget(wx, wy, placed, 5.5);
+  const path = computeGridPath(apt.player.x, apt.player.y, dest.x, dest.y, APT_WIDTH, APT_HEIGHT, checkWalk);
+  aptUi.walkTarget = { x: dest.x, y: dest.y, targetObjectId: null, path };
 }
 
 function handleStallClick(hit) {
@@ -1340,6 +1758,11 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
 
+  if (appMode === 'apartment') {
+    handleApartmentCanvasTap(x, y);
+    return;
+  }
+
   if (appMode !== 'stall' || currentState.phase !== PHASES.PLAYING) return;
 
   const hit = stallRenderer.hitTest(x, y, currentState);
@@ -1407,6 +1830,23 @@ canvas.addEventListener('pointermove', (e) => {
     return;
   }
 
+  if (appMode === 'apartment') {
+    if (!isAnyModalOpen()) {
+      aptUi.hoverTile = apartmentRenderer.screenToTile(x, y);
+      if (!aptUi.decorMode) {
+        const { x: wx, y: wy } = apartmentRenderer.screenToWorld(x, y);
+        aptUi.hoverObject = findApartmentObjectAtPixel(wx, wy, 14);
+      } else {
+        aptUi.hoverObject = null;
+      }
+    } else {
+      aptUi.hoverObject = null;
+      aptUi.hoverTile = null;
+    }
+    updateCursor(null);
+    return;
+  }
+
   const hit = stallRenderer.hitTest(x, y, currentState);
   uiState.hoverHit = hit;
 
@@ -1465,13 +1905,14 @@ canvas.addEventListener('pointerup', (e) => {
 canvas.addEventListener('pointerleave', () => {
   uiState.hoverHit = null;
   barrioUi.hoverObject = null;
+  aptUi.hoverObject = null;
+  aptUi.hoverTile = null;
   if (!uiState.dragState) canvas.style.cursor = 'default';
 });
 
-/* ==================== KEYBOARD CONTROLS (BARRIO + STALL) ==================== */
+/* ==================== KEYBOARD CONTROLS (BARRIO + APARTMENT + STALL) ==================== */
 
 window.addEventListener('keydown', (e) => {
-  // Never intercept typing inside the Create-a-Sim name input!
   const tag = e.target?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') {
     if (e.key === 'Enter' && barrioOverlays.getMode() === 'cas') {
@@ -1483,12 +1924,12 @@ window.addEventListener('keydown', (e) => {
 
   const key = e.key.toLowerCase();
 
-  // Track continuous movement keys in Barrio mode
-  if (appMode === 'barrio' && !isAnyModalOpen()) {
+  if ((appMode === 'barrio' || (appMode === 'apartment' && !aptUi.decorMode)) && !isAnyModalOpen()) {
     if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
       e.preventDefault();
       keysHeld.add(key);
       barrioUi.walkTarget = null;
+      aptUi.walkTarget = null;
       return;
     }
   }
@@ -1502,9 +1943,11 @@ window.addEventListener('keydown', (e) => {
       if (barrioOverlays.getMode() !== 'cas' || life.getState().avatarCreated) {
         barrioOverlays.close();
       }
+    } else if (appMode === 'apartment' && aptUi.decorMode) {
+      setDecorMode(false);
     } else if (overlays.isModalOpen()) {
       overlays.closeModal();
-    } else if (appMode === 'barrio' || currentState.phase === PHASES.PLAYING) {
+    } else if (appMode === 'barrio' || appMode === 'apartment' || currentState.phase === PHASES.PLAYING) {
       overlays.openModal('help');
     }
     setAudioPaused(isAnyModalOpen());
@@ -1533,19 +1976,26 @@ window.addEventListener('keydown', (e) => {
   if (key === 'enter' && appMode === 'title') {
     e.preventDefault();
     playStallTransition(false);
-    enterBarrioMode({ openCas: false });
+    enterBarrioMode({ openCas: false, restoreSavedLocation: true });
     return;
   }
 
-  // Barrio Interact Shortcut (Space / E)
   if (appMode === 'barrio' && !isAnyModalOpen()) {
     if (key === ' ' || key === 'e') {
       e.preventDefault();
       const ls = life.getState();
       const nearest = getNearestInteractable(ls.player.x, ls.player.y, 12);
-      if (nearest) {
-        openBarrioObjectInspector(nearest.id);
-      }
+      if (nearest) openBarrioObjectInspector(nearest.id);
+    }
+    return;
+  }
+
+  if (appMode === 'apartment' && !isAnyModalOpen()) {
+    if ((key === ' ' || key === 'e') && !aptUi.decorMode) {
+      e.preventDefault();
+      const apt = life.getState().apartment;
+      const nearest = getNearestApartmentInteractable(apt.player.x, apt.player.y, 12);
+      if (nearest) openApartmentObjectInspector(nearest.id);
     }
     return;
   }
@@ -1631,11 +2081,11 @@ window.addEventListener('blur', () => {
   keysHeld.clear();
 });
 
-/* ==================== BARRIO MOVEMENT UPDATE ==================== */
+/* ==================== PLAZA & APARTMENT MOVEMENT UPDATES ==================== */
 
 function updateBarrioMovement(dtMs) {
   const ls = life.getState();
-  const speed = 78; // world pixels per second
+  const speed = 78;
   let vx = 0;
   let vy = 0;
 
@@ -1669,9 +2119,7 @@ function updateBarrioMovement(dtMs) {
       } else {
         const arrivedObjId = wt.targetObjectId;
         barrioUi.walkTarget = null;
-        if (arrivedObjId) {
-          openBarrioObjectInspector(arrivedObjId);
-        }
+        if (arrivedObjId) openBarrioObjectInspector(arrivedObjId);
       }
     } else {
       vx = (dx / dist) * speed;
@@ -1681,17 +2129,8 @@ function updateBarrioMovement(dtMs) {
 
   if (vx !== 0 || vy !== 0) {
     const dtSec = dtMs / 1000;
-    const nextX = ls.player.x + vx * dtSec;
-    const nextY = ls.player.y + vy * dtSec;
-    const resolved = resolveCircleCollision(nextX, nextY, 5.5);
-
-    let facing = ls.player.facing || 'down';
-    if (Math.abs(vx) > Math.abs(vy)) {
-      facing = vx < 0 ? 'left' : 'right';
-    } else {
-      facing = vy < 0 ? 'up' : 'down';
-    }
-
+    const resolved = resolveCircleCollision(ls.player.x + vx * dtSec, ls.player.y + vy * dtSec, 5.5);
+    const facing = Math.abs(vx) > Math.abs(vy) ? (vx < 0 ? 'left' : 'right') : (vy < 0 ? 'up' : 'down');
     const movedDist = Math.hypot(resolved.x - ls.player.x, resolved.y - ls.player.y);
     life.movePlayer(resolved.x, resolved.y, facing);
 
@@ -1701,10 +2140,7 @@ function updateBarrioMovement(dtMs) {
       playFootstep();
     } else {
       barrioUi.walkFrame = 0;
-      // Stop chasing an unreachable tap target if blocked by a wall
-      if (barrioUi.walkTarget && resolved.hitX && resolved.hitY) {
-        barrioUi.walkTarget = null;
-      }
+      if (barrioUi.walkTarget && resolved.hitX && resolved.hitY) barrioUi.walkTarget = null;
     }
   } else {
     barrioUi.walkFrame = 0;
@@ -1716,6 +2152,79 @@ function updateBarrioMovement(dtMs) {
   barrioUi.showQuickHint = Boolean(barrioUi.nearestObject && !isAnyModalOpen());
 }
 
+function updateApartmentMovement(dtMs) {
+  const ls = life.getState();
+  const apt = ls.apartment;
+  const placed = apt.placedFurniture || [];
+  const speed = 70;
+  let vx = 0;
+  let vy = 0;
+
+  if (!isAnyModalOpen() && !aptUi.decorMode) {
+    if (keysHeld.has('a') || keysHeld.has('arrowleft')) vx -= 1;
+    if (keysHeld.has('d') || keysHeld.has('arrowright')) vx += 1;
+    if (keysHeld.has('w') || keysHeld.has('arrowup')) vy -= 1;
+    if (keysHeld.has('s') || keysHeld.has('arrowdown')) vy += 1;
+  }
+
+  if (vx !== 0 || vy !== 0) {
+    const len = Math.hypot(vx, vy);
+    vx = (vx / len) * speed;
+    vy = (vy / len) * speed;
+  } else if (aptUi.walkTarget && !isAnyModalOpen() && !aptUi.decorMode) {
+    const wt = aptUi.walkTarget;
+    const wp = (wt.path && wt.path.length > 0) ? wt.path[0] : wt;
+    const dx = wp.x - apt.player.x;
+    const dy = wp.y - apt.player.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist <= 4.0) {
+      if (wt.path && wt.path.length > 1) {
+        wt.path.shift();
+        const nextWp = wt.path[0];
+        const ndx = nextWp.x - apt.player.x;
+        const ndy = nextWp.y - apt.player.y;
+        const ndist = Math.hypot(ndx, ndy) || 1;
+        vx = (ndx / ndist) * speed;
+        vy = (ndy / ndist) * speed;
+      } else {
+        const arrivedObjId = wt.targetObjectId;
+        aptUi.walkTarget = null;
+        if (arrivedObjId) openApartmentObjectInspector(arrivedObjId);
+      }
+    } else {
+      vx = (dx / dist) * speed;
+      vy = (dy / dist) * speed;
+    }
+  }
+
+  if (vx !== 0 || vy !== 0) {
+    const dtSec = dtMs / 1000;
+    const resolved = resolveApartmentCollision(apt.player.x + vx * dtSec, apt.player.y + vy * dtSec, 5.2, placed);
+    const facing = Math.abs(vx) > Math.abs(vy) ? (vx < 0 ? 'left' : 'right') : (vy < 0 ? 'up' : 'down');
+    const movedDist = Math.hypot(resolved.x - apt.player.x, resolved.y - apt.player.y);
+    life.moveApartmentPlayer(resolved.x, resolved.y, facing);
+
+    if (movedDist > 0.15) {
+      aptUi.walkAnimMs += dtMs;
+      aptUi.walkFrame = Math.floor(aptUi.walkAnimMs / 150) % 2 === 0 ? 1 : 2;
+      playFootstep();
+    } else {
+      aptUi.walkFrame = 0;
+      if (aptUi.walkTarget && resolved.hitX && resolved.hitY) aptUi.walkTarget = null;
+    }
+  } else {
+    aptUi.walkFrame = 0;
+    aptUi.walkAnimMs = 0;
+  }
+
+  const latestApt = life.getState().apartment;
+  aptUi.nearestObject = (isAnyModalOpen() || aptUi.decorMode)
+    ? null
+    : getNearestApartmentInteractable(latestApt.player.x, latestApt.player.y, 10);
+  aptUi.showQuickHint = Boolean(aptUi.nearestObject && !isAnyModalOpen() && !aptUi.decorMode);
+}
+
 /* ==================== MAIN ANIMATION LOOP & GA BOOT ==================== */
 
 function frameLoop(now) {
@@ -1723,12 +2232,18 @@ function frameLoop(now) {
   lastFrameTime = now;
   uiState.nowMs = now;
   barrioUi.nowMs = now;
+  aptUi.nowMs = now;
 
   if (appMode === 'barrio') {
-    if (!document.hidden) {
-      updateBarrioMovement(rawDt);
-    }
+    if (!document.hidden) updateBarrioMovement(rawDt);
     barrioRenderer.render(life.getState(), barrioUi, rawDt);
+    requestAnimationFrame(frameLoop);
+    return;
+  }
+
+  if (appMode === 'apartment') {
+    if (!document.hidden) updateApartmentMovement(rawDt);
+    apartmentRenderer.render(life.getState(), aptUi, rawDt);
     requestAnimationFrame(frameLoop);
     return;
   }
@@ -1768,9 +2283,10 @@ function frameLoop(now) {
 window.addEventListener('resize', () => {
   stallRenderer.resize();
   barrioRenderer.resize();
-  if (appMode === 'barrio') {
-    setFooterMessage(getBarrioFooterHint(currentLang));
-  }
+  apartmentRenderer.resize();
+  syncDecorDrawer();
+  if (appMode === 'barrio') setFooterMessage(getBarrioFooterHint(currentLang));
+  else if (appMode === 'apartment') setFooterMessage(getApartmentFooterHint(currentLang));
 });
 
 document.addEventListener('visibilitychange', () => {
@@ -1784,6 +2300,7 @@ syncModeChrome();
 setFooterMessage(t(currentLang, 'footer.status'));
 stallRenderer.resize();
 barrioRenderer.resize();
+apartmentRenderer.resize();
 updateHud(currentState);
 updateBarrioHud();
 renderActiveOverlays();

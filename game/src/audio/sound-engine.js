@@ -1006,6 +1006,175 @@ export function createSoundEngine() {
     }
   }
 
+  // ==================== BLOCK 2: TU APARTAMENTO SFX ====================
+
+  /**
+   * Cozy wooden door latch click + gentle warm chime when entering/exiting Tu Apartamento.
+   * `entering = true`: rising warm home welcome; `entering = false`: breezy sunlit plaza chord.
+   */
+  function playDoorTransition(entering = true, meta) {
+    const isEntering = Boolean(entering);
+    setSizzleActive(false);
+    setMusicIntensity(0);
+
+    if (!canPlay() || isOnCooldown('door_transition', 140)) return;
+    const now = ctx.currentTime;
+    const cueGain = ctx.createGain();
+    cueGain.gain.setValueAtTime(1, now);
+    cueGain.connect(stingerBus);
+
+    applyDuck(0.42, 0.45, 0.50);
+
+    // Cozy wooden door latch click + soft oak frame thump
+    triggerNoiseBurst(now, 0.032, 'bandpass', 1850, 1.8, 0.14, cueGain);
+    const thump = ctx.createOscillator();
+    const thumpEnv = ctx.createGain();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(152, now + 0.02);
+    thump.frequency.exponentialRampToValueAtTime(88, now + 0.075);
+    thumpEnv.gain.setValueAtTime(0.0001, now + 0.02);
+    thumpEnv.gain.linearRampToValueAtTime(0.15, now + 0.026);
+    thumpEnv.gain.exponentialRampToValueAtTime(0.0006, now + 0.085);
+    thump.connect(thumpEnv);
+    thumpEnv.connect(cueGain);
+    thump.start(now + 0.02);
+    thump.stop(now + 0.095);
+
+    if (isEntering) {
+      // Rising warm 2-note home chime (D5 -> F#5 over soft D4 warmth)
+      triggerPluck(293.66, now + 0.08, 0.42, 0.13, cueGain, 1600);
+      triggerPluck(587.33, now + 0.09, 0.30, 0.18, cueGain, 2400);
+      triggerPluck(739.99, now + 0.19, 0.48, 0.20, cueGain, 2800);
+      observeStinger('apartment_enter', cueGain, now, now + 0.68, meta);
+    } else {
+      // Breezy warm sunlit plaza chord (G4 -> B4 -> D5 -> G5)
+      const breeze = [392.0, 493.88, 587.33, 783.99];
+      breeze.forEach((hz, idx) => {
+        triggerPluck(hz, now + 0.08 + idx * 0.036, 0.42, 0.16, cueGain, 3100);
+      });
+      triggerNoiseBurst(now + 0.09, 0.16, 'highpass', 4200, 0.9, 0.04, cueGain);
+      observeStinger('apartment_exit', cueGain, now, now + 0.66, meta);
+    }
+  }
+
+  /**
+   * Soothing 4-note Spanish acoustic night-to-sunrise arpeggio when sleeping in bed.
+   */
+  function playSleepLullaby(meta) {
+    if (!canPlay() || isOnCooldown('sleep_lullaby', 400)) return;
+    const now = ctx.currentTime;
+    const cueGain = ctx.createGain();
+    cueGain.gain.setValueAtTime(1, now);
+    cueGain.connect(stingerBus);
+
+    applyDuck(0.22, 1.35, 0.80);
+
+    // Gentle lullaby opening (soft warm nylon guitar: A3 -> E4 -> C#5 -> B4)
+    const nightNotes = [
+      { hz: 220.00, t: 0.00, d: 0.68, v: 0.16 }, // A3
+      { hz: 329.63, t: 0.17, d: 0.62, v: 0.17 }, // E4
+      { hz: 554.37, t: 0.35, d: 0.60, v: 0.17 }, // C#5
+      { hz: 493.88, t: 0.54, d: 0.58, v: 0.15 }, // B4
+    ];
+    for (const n of nightNotes) {
+      triggerPluck(n.hz, now + n.t, n.d, n.v, cueGain, 1450);
+    }
+
+    // Warm golden sunrise bloom (A4 -> C#5 -> E5 -> A5 resolved major chord)
+    const dawnChord = [
+      { hz: 440.00, t: 0.78, d: 0.65, v: 0.15 }, // A4
+      { hz: 554.37, t: 0.85, d: 0.68, v: 0.16 }, // C#5
+      { hz: 659.25, t: 0.92, d: 0.72, v: 0.17 }, // E5
+      { hz: 880.00, t: 1.00, d: 0.82, v: 0.19 }, // A5
+    ];
+    for (const n of dawnChord) {
+      triggerPluck(n.hz, now + n.t, n.d, n.v, cueGain, 2900);
+    }
+
+    // Delicate morning bell glint
+    const dawnGlint = ctx.createOscillator();
+    const env = ctx.createGain();
+    dawnGlint.type = 'sine';
+    dawnGlint.frequency.setValueAtTime(1760.0, now + 1.02);
+    env.gain.setValueAtTime(0.0001, now + 1.02);
+    env.gain.linearRampToValueAtTime(0.065, now + 1.05);
+    env.gain.exponentialRampToValueAtTime(0.0005, now + 1.58);
+    dawnGlint.connect(env);
+    env.connect(cueGain);
+    dawnGlint.start(now + 1.02);
+    dawnGlint.stop(now + 1.62);
+
+    observeStinger('sleep_lullaby', cueGain, now, now + 1.65, meta);
+  }
+
+  /**
+   * Tactile wooden placement thump + soft cozy chime when placing furniture on the grid.
+   */
+  function playDecorPlace(meta) {
+    if (!canPlay() || isOnCooldown('decor_place', 55)) return;
+    const now = ctx.currentTime;
+    const cueGain = ctx.createGain();
+    cueGain.gain.setValueAtTime(1, now);
+    cueGain.connect(sfxBus);
+
+    const p = Math.pow(2, randRange(-30, 30) / 1200);
+
+    // Satisfying hollow wood furniture thump
+    const thump = ctx.createOscillator();
+    const thumpEnv = ctx.createGain();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(178 * p, now);
+    thump.frequency.exponentialRampToValueAtTime(106 * p, now + 0.055);
+    thumpEnv.gain.setValueAtTime(0.0001, now);
+    thumpEnv.gain.linearRampToValueAtTime(0.24, now + 0.005);
+    thumpEnv.gain.exponentialRampToValueAtTime(0.0007, now + 0.072);
+    thump.connect(thumpEnv);
+    thumpEnv.connect(cueGain);
+    thump.start(now);
+    thump.stop(now + 0.08);
+
+    // Soft wooden contact knock
+    triggerNoiseBurst(now, 0.03, 'bandpass', 960 * p, 1.4, 0.12, cueGain);
+
+    // Cozy confirming marimba + 16-bit chime (E5 -> B5)
+    triggerPluck(659.25 * p, now + 0.025, 0.14, 0.15, cueGain, 2600);
+    triggerPluck(987.77 * p, now + 0.075, 0.22, 0.16, cueGain, 3200);
+
+    observeStinger('decor_place', cueGain, now, now + 0.30, meta);
+  }
+
+  /**
+   * Light upward wooden pop when picking furniture back up or switching wallpaper.
+   */
+  function playDecorPickup(meta) {
+    if (!canPlay() || isOnCooldown('decor_pickup', 55)) return;
+    const now = ctx.currentTime;
+    const cueGain = ctx.createGain();
+    cueGain.gain.setValueAtTime(1, now);
+    cueGain.connect(sfxBus);
+
+    const p = Math.pow(2, randRange(-30, 30) / 1200);
+
+    // Light upward wooden pop sweep
+    const pop = ctx.createOscillator();
+    const popEnv = ctx.createGain();
+    pop.type = 'triangle';
+    pop.frequency.setValueAtTime(340 * p, now);
+    pop.frequency.exponentialRampToValueAtTime(610 * p, now + 0.058);
+    popEnv.gain.setValueAtTime(0.0001, now);
+    popEnv.gain.linearRampToValueAtTime(0.18, now + 0.006);
+    popEnv.gain.exponentialRampToValueAtTime(0.0007, now + 0.078);
+    pop.connect(popEnv);
+    popEnv.connect(cueGain);
+    pop.start(now);
+    pop.stop(now + 0.085);
+
+    // Airy high marimba sparkle
+    triggerPluck(1046.5 * p, now + 0.042, 0.12, 0.11, cueGain, 3200);
+
+    observeStinger('decor_pickup', cueGain, now, now + 0.18, meta);
+  }
+
   // ==================== PLAZA GROOVE SCHEDULER ====================
 
   function getStepDurationSec() {
@@ -1353,6 +1522,10 @@ export function createSoundEngine() {
     playBenchRest,
     playSnackBite,
     playStallTransition,
+    playDoorTransition,
+    playSleepLullaby,
+    playDecorPlace,
+    playDecorPickup,
     playEvent,
     syncFromState,
     getState,
@@ -1392,6 +1565,10 @@ export const playInteract = (meta) => soundEngine.playInteract(meta);
 export const playBenchRest = (meta) => soundEngine.playBenchRest(meta);
 export const playSnackBite = (meta) => soundEngine.playSnackBite(meta);
 export const playStallTransition = (entering, meta) => soundEngine.playStallTransition(entering, meta);
+export const playDoorTransition = (entering, meta) => soundEngine.playDoorTransition(entering, meta);
+export const playSleepLullaby = (meta) => soundEngine.playSleepLullaby(meta);
+export const playDecorPlace = (meta) => soundEngine.playDecorPlace(meta);
+export const playDecorPickup = (meta) => soundEngine.playDecorPickup(meta);
 export const playEvent = (evt, simState) => soundEngine.playEvent(evt, simState);
 export const syncFromState = (simState) => soundEngine.syncFromState(simState);
 
