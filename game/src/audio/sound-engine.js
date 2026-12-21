@@ -1175,6 +1175,83 @@ export function createSoundEngine() {
     observeStinger('decor_pickup', cueGain, now, now + 0.18, meta);
   }
 
+  // ==================== COZY PIXEL VOICE-BLIP FALLBACK ====================
+
+  const VOICE_BLIP_SCALES = {
+    abuela:     { notes: [329.63, 369.99, 392.00, 440.00], pace: 0.078 },
+    estudiante: { notes: [392.00, 440.00, 493.88, 523.25], pace: 0.068 },
+    pintora:    { notes: [440.00, 493.88, 554.37, 587.33], pace: 0.070 },
+    musico:     { notes: [293.66, 329.63, 369.99, 440.00], pace: 0.076 },
+    ciclista:   { notes: [466.16, 523.25, 587.33, 659.25], pace: 0.062 },
+    critico:    { notes: [246.94, 277.18, 293.66, 329.63], pace: 0.084 },
+    default:    { notes: [369.99, 415.30, 440.00, 493.88], pace: 0.072 },
+  };
+
+  /**
+   * Cozy Stardew / Animal Crossing style melodic 16-bit pixel voice-blip chatter.
+   * Used as Tier 3 fallback when a dynamic phrase has no MP3 clip and no real Spanish TTS voice exists.
+   */
+  function playVoiceBlip(archetypeId = 'default', charCount = 18, meta) {
+    if (!canPlay() || isOnCooldown('voice_blip', 220)) return;
+    const now = ctx.currentTime;
+    const cueGain = ctx.createGain();
+    cueGain.gain.setValueAtTime(1, now);
+    cueGain.connect(sfxBus);
+
+    const profile = VOICE_BLIP_SCALES[archetypeId] || VOICE_BLIP_SCALES.default;
+    const len = Math.max(4, Number(charCount) || 18);
+    const syllableCount = clamp(Math.round(3 + len / 14), 4, 6);
+
+    applyDuck(0.62, syllableCount * profile.pace + 0.12, 0.35);
+
+    let cursor = 0;
+    for (let i = 0; i < syllableCount; i++) {
+      const baseHz = profile.notes[Math.floor(Math.random() * profile.notes.length)];
+      // Slight natural question/friendly cadence lift near end
+      const inflection = i === syllableCount - 1 ? 1.06 : randRange(0.97, 1.04);
+      const freq = baseHz * inflection;
+      const start = now + cursor;
+      const dur = 0.056;
+
+      const tri = ctx.createOscillator();
+      const sine = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const env = ctx.createGain();
+
+      tri.type = 'triangle';
+      sine.type = 'sine';
+      tri.frequency.setValueAtTime(freq * 0.96, start);
+      tri.frequency.exponentialRampToValueAtTime(freq, start + 0.018);
+      sine.frequency.setValueAtTime(freq * 2, start);
+
+      const overtoneGain = ctx.createGain();
+      overtoneGain.gain.setValueAtTime(0.16, start);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1650, start);
+      filter.Q.setValueAtTime(1.1, start);
+
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.linearRampToValueAtTime(0.145, start + 0.008);
+      env.gain.exponentialRampToValueAtTime(0.0008, start + dur);
+
+      tri.connect(filter);
+      sine.connect(overtoneGain);
+      overtoneGain.connect(filter);
+      filter.connect(env);
+      env.connect(cueGain);
+
+      tri.start(start);
+      sine.start(start);
+      tri.stop(start + dur + 0.015);
+      sine.stop(start + dur + 0.015);
+
+      cursor += profile.pace * randRange(0.88, 1.14);
+    }
+
+    observeStinger('voice_blip', cueGain, now, now + cursor + 0.08, meta);
+  }
+
   // ==================== PLAZA GROOVE SCHEDULER ====================
 
   function getStepDurationSec() {
@@ -1526,6 +1603,7 @@ export function createSoundEngine() {
     playSleepLullaby,
     playDecorPlace,
     playDecorPickup,
+    playVoiceBlip,
     playEvent,
     syncFromState,
     getState,
@@ -1569,6 +1647,7 @@ export const playDoorTransition = (entering, meta) => soundEngine.playDoorTransi
 export const playSleepLullaby = (meta) => soundEngine.playSleepLullaby(meta);
 export const playDecorPlace = (meta) => soundEngine.playDecorPlace(meta);
 export const playDecorPickup = (meta) => soundEngine.playDecorPickup(meta);
+export const playVoiceBlip = (archetypeId, charCount, meta) => soundEngine.playVoiceBlip(archetypeId, charCount, meta);
 export const playEvent = (evt, simState) => soundEngine.playEvent(evt, simState);
 export const syncFromState = (simState) => soundEngine.syncFromState(simState);
 

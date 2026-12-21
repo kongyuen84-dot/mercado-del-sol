@@ -335,7 +335,6 @@ export function createBarrioOverlays({ overlayRoot, decorDrawerRoot, callbacks }
               ${mailData.newlyStamped ? `<span class="inspect-chip good">${escapeHtml(bt(lang, 'inspect.stampedBadge'))}</span>` : ''}
             </div>
             <h2 class="inspect-title-es">${escapeHtml(sender)}</h2>
-            <div class="inspect-title-loc">${escapeHtml(bt(lang, 'mail.from', { sender }))}</div>
           </div>
         </div>
 

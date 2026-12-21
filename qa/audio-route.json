@@ -12,43 +12,68 @@
       "unlockPolicy": "first-user-gesture",
       "buses": ["sfxBus", "stingerBus", "masterGain", "compressor"],
       "cues": {
-        "select": { "fn": "playSelect", "events": ["item_added", "modifier_toggled", "size_changed"], "visualEquivalent": "Tray item bounce & golden spark" },
-        "sizzle": { "fn": "playSizzle / setSizzleActive", "events": ["plancha_placed", "plancha_cooking"], "visualEquivalent": "Rising steam curls, sear sparks, circular cook gauge" },
-        "chill": { "fn": "playChill", "events": ["cooler_placed", "cooler_taken"], "visualEquivalent": "Frost crystal sparkles & blue chill ring" },
-        "plate": { "fn": "playPlate", "events": ["serving_style_changed:para_aqui"], "visualEquivalent": "Ceramic plate icon & 'Para aquí' badge" },
-        "bag": { "fn": "playBag", "events": ["serving_style_changed:para_llevar"], "visualEquivalent": "Kraft paper bag icon & 'Para llevar' badge" },
+        "select": { "fn": "playSelect", "events": ["item_added", "modifier_toggled", "size_changed"], "visualEquivalent": "Tray item bounce & pixel spark" },
+        "sizzle": { "fn": "playSizzle / setSizzleActive", "events": ["plancha_placed", "plancha_cooking"], "visualEquivalent": "Rising pixel steam puffs, sear sparks, circular cook gauge" },
+        "chill": { "fn": "playChill", "events": ["cooler_placed", "cooler_taken"], "visualEquivalent": "Cyan pixel frost sparkles & blue chill ring" },
+        "plate": { "fn": "playPlate", "events": ["serving_style_changed:para_aqui"], "visualEquivalent": "Talavera ceramic plate sprite & 'Para aquí' badge" },
+        "bag": { "fn": "playBag", "events": ["serving_style_changed:para_llevar"], "visualEquivalent": "Kraft paper bag sprite & 'Para llevar' badge" },
         "bell": { "fn": "playBell", "events": ["perdon_rung", "customer_arrived", "day_started"], "visualEquivalent": "Brass bell ripple, clarified icons & speech bubble highlight" },
-        "serve_success": { "fn": "playServeSuccess(streak)", "events": ["order_served_perfect"], "visualEquivalent": "Arcing golden coins, Spanish praise pill & streak badge" },
-        "serve_error": { "fn": "playServeError", "events": ["order_served_wrong", "plancha_burnt", "customer_left_angry", "station_rejected"], "visualEquivalent": "Micro screen-shake, red ring & clear Spanish mismatch callout" },
+        "serve_success": { "fn": "playServeSuccess(streak)", "events": ["order_served_perfect"], "visualEquivalent": "Spinning pixel gold coins, Spanish praise pill & streak badge" },
+        "serve_error": { "fn": "playServeError", "events": ["order_served_wrong", "plancha_burnt", "customer_left_angry", "station_rejected"], "visualEquivalent": "Micro screen-shake, red pixel ring & localized mismatch callout" },
         "burn_warning": { "fn": "playBurnWarning", "events": ["customer_impatient", "plancha_burn_warning"], "visualEquivalent": "Flashing crimson progress ring & dark warning smoke" },
-        "fiesta_fever": { "fn": "playFiestaFever", "events": ["fiesta_fever_start"], "visualEquivalent": "Golden fiesta glow, confetti burst & '¡FIESTA FEVER!' banner" },
-        "day_complete": { "fn": "playDayComplete(passed)", "events": ["day_completed", "day_failed"], "visualEquivalent": "End-of-day overlay, confetti & Cuaderno summary" },
-        "upgrade": { "fn": "playUpgrade", "events": ["upgrade_bought"], "visualEquivalent": "Upgrade stamp glow, sparkles & coin counter update" }
+        "fiesta_fever": { "fn": "playFiestaFever", "events": ["fiesta_fever_start"], "visualEquivalent": "Golden fiesta glow, pixel confetti burst & '¡FIESTA FEVER!' banner" },
+        "day_complete": { "fn": "playDayComplete(passed)", "events": ["day_completed", "day_failed"], "visualEquivalent": "End-of-day overlay, pixel confetti & Cuaderno summary" },
+        "upgrade": { "fn": "playUpgrade", "events": ["upgrade_bought"], "visualEquivalent": "Upgrade stamp glow, sparkles & coin counter update" },
+        "barrio_world": { "fn": "playFootstep / playInteract / playBenchRest / playSnackBite / playStallTransition", "events": ["barrio_walk", "barrio_interact", "bench_rest", "quick_snack", "stall_transition"], "visualEquivalent": "Walk animation, [!] interact prompt, Sims needs bars & transitions" },
+        "apartment_indoor": { "fn": "playDoorTransition / playSleepLullaby / playDecorPlace / playDecorPickup", "events": ["apartment_enter", "apartment_exit", "sleep_lullaby", "decor_place", "decor_pickup"], "visualEquivalent": "Door fade, sunrise day advance, green decor grid & furniture sprites" },
+        "voice_blip_fallback": { "fn": "playVoiceBlip(archetypeId, charCount)", "events": ["speech_tier3_fallback"], "visualEquivalent": "Customer speech bubble with authentic Spanish text & visual clues" }
       }
     },
     "spanishVoice": {
       "engine": "game/src/audio/speech-voice.js",
-      "provider": "window.speechSynthesis",
-      "voicePriority": ["es-ES", "es-MX", "es-419", "es-US", "es*"],
-      "ducking": "Ducks plaza groove via soundEngine.duckForSpeech() while speaking",
-      "fallback": "Fails silently when unsupported; all Spanish dialogue is always rendered in crisp speech bubbles and Cuaderno entries"
+      "tiers": [
+        {
+          "tier": 1,
+          "name": "studio-neural-mp3-bank",
+          "manifest": "game/assets/voice/manifest.json",
+          "format": "32kbps 24kHz mono MP3",
+          "voices": ["es-ES-ElviraNeural", "es-ES-AlvaroNeural"],
+          "coverage": "All 52 Cuaderno headwords & example sentences, all 9 Barrio plaza objects, all 5 Apartment objects, all 5 Daily Postcards (gender-matched), curated Day 1 orders + clarified forms, greetings, praise & static mismatch lines",
+          "playback": "HTML5 Audio with preservesPitch=true (1.0x normal, 0.88x clarified ¿Perdón?)"
+        },
+        {
+          "tier": 2,
+          "name": "strict-spanish-neural-web-speech",
+          "provider": "window.speechSynthesis",
+          "voicePriority": ["es-ES Neural/Online/Google", "es-MX Neural/Online/Google", "es-419", "es*"],
+          "strictGuard": "Never falls back to non-Spanish (English/Cantonese) system voices; keeps pitch=1.0 for natural clarity"
+        },
+        {
+          "tier": 3,
+          "name": "cozy-pixel-voice-blip-fallback",
+          "provider": "sound-engine.js playVoiceBlip(archetypeId, charCount)",
+          "behavior": "Plays warm Stardew/Animal Crossing-style melodic 16-bit syllable blips tuned per character archetype when a dynamic procedural order has no MP3 clip and no real Spanish TTS voice is installed"
+        }
+      ],
+      "ducking": "Ducks plaza groove via soundEngine.duckForSpeech() during all spoken clips and voice blips",
+      "fallback": "Fails silently when muted or unsupported; all Spanish dialogue is always rendered in crisp speech bubbles, inspector cards, postcards, and Cuaderno entries"
     },
     "plazaGroove": {
       "engine": "game/src/audio/sound-engine.js",
       "style": "Warm Andalusian/rumba plucked nylon guitar, soft acoustic bass & 16th-note shaker",
       "progression": ["Am", "G", "F", "E7"],
       "adaptiveIntensity": {
-        "0": "Calm / End-of-day (92 BPM, sparse guitar, no shaker)",
+        "0": "Calm / Barrio Stroll / Tu Apartamento / End-of-day (92 BPM, sparse guitar, no shaker)",
         "1": "Standard Plaza Rush (102 BPM, guitar + bass + soft shaker)",
         "2": "Fiesta Fever (114 BPM, fuller strum + marimba top-line)"
       },
       "toggle": "setMusicEnabled(bool)",
-      "ducking": "Automatically ducks -8 dB during stingers and Spanish speech lines"
+      "ducking": "Automatically ducks -8 dB during stingers and Spanish voice playback"
     },
     "quietMutedRoute": {
       "control": "[data-ga-audio=\"mute\"]",
-      "behavior": "Ramps masterGain to 0 over 20ms, suspends AudioContext, stops sizzle bed & plaza groove scheduler, and silences speech output",
-      "playability": "100% playable without audio: every Spanish order, thermal cook/burn gauge, chill progress, combo streak, mismatch reason, and clarify cue has a direct visual equivalent on canvas and UI"
+      "behavior": "Ramps masterGain to 0 over 20ms, suspends AudioContext, stops sizzle bed & plaza groove scheduler, and stops HTML5 Audio / Web Speech playback",
+      "playability": "100% playable without audio: every Spanish order, thermal cook/burn gauge, chill progress, combo streak, mismatch reason, Barrio sign, and Apartment postcard has a direct visual equivalent on canvas and UI"
     }
   },
   "scenes": [

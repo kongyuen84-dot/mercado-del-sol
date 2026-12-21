@@ -90,6 +90,7 @@ import {
   playSleepLullaby,
   playDecorPlace,
   playDecorPickup,
+  playVoiceBlip,
 } from './audio/sound-engine.js';
 import {
   speakSpanish,
@@ -98,9 +99,11 @@ import {
   setVoiceEnabled,
   isVoiceEnabled,
   setSpeechDuckCallback,
+  setVoiceBlipCallback,
 } from './audio/speech-voice.js';
 
 setSpeechDuckCallback(duckForSpeech);
+setVoiceBlipCallback(playVoiceBlip);
 
 const LANG_STORAGE_KEY = 'mercado-del-sol-lang';
 const TIME_ICONS = { morning: '☀', afternoon: '🌤', evening: '🌇', night: '🌙' };
@@ -367,7 +370,8 @@ function getBarrioFooterHint(lang) {
 
 function getApartmentFooterHint(lang) {
   const narrow = typeof window !== 'undefined' && window.innerWidth <= 640;
-  return narrow ? bt(lang, 'apt.footerCompact') : bt(lang, 'apt.footerDesktop');
+  const raw = narrow ? bt(lang, 'apt.footerCompact') : bt(lang, 'apt.footerDesktop');
+  return raw.replace(/🪑/g, '🎨');
 }
 
 function showLocalizedToast(builderFn, tone = 'info', durationMs = 3400) {
@@ -413,6 +417,7 @@ function isAnyModalOpen() {
 
 function syncDecorDrawer() {
   const open = appMode === 'apartment' && aptUi.decorMode && !isAnyModalOpen();
+  gameRoot?.classList.toggle('decor-drawer-open', open);
   btnToggleDecor?.classList.toggle('active', aptUi.decorMode);
   if (hudLblDecor) {
     const narrow = typeof window !== 'undefined' && window.innerWidth <= 640;

@@ -45,21 +45,40 @@ export function createApartmentRenderer(canvas) {
   let originX = 0;
   let originY = 0;
 
-  function computeRoomTransform(decorOpen = false) {
-    // Leave generous breathing space for the bottom Decor Drawer when open
-    const bottomReserve = decorOpen ? (width < 640 ? 156 : 148) : 18;
+  function computeRoomTransform(decorOpen = false, player = null) {
+    const bottomReserve = decorOpen ? (width < 640 ? 150 : 148) : 18;
     const topReserve = 16;
     const availW = Math.max(224, width - 24);
     const availH = Math.max(176, height - topReserve - bottomReserve);
 
     const maxScaleW = Math.floor(availW / APT_PIXEL_WIDTH);
     const maxScaleH = Math.floor(availH / APT_PIXEL_HEIGHT);
-    scale = clamp(Math.min(maxScaleW, maxScaleH), 1, 3);
+    // Keep a crisp cozy 2x pixel scale on narrow phones (with smooth clamped pan) so furniture is large & easy to tap!
+    if (width < 640) {
+      scale = availH >= APT_PIXEL_HEIGHT * 2 ? 2 : Math.max(1, Math.min(2, maxScaleH || 2));
+      if (scale < 2 && height >= 460) scale = 2;
+    } else {
+      scale = clamp(Math.min(maxScaleW, maxScaleH), 1, 3);
+    }
 
     const roomW = APT_PIXEL_WIDTH * scale;
     const roomH = APT_PIXEL_HEIGHT * scale;
-    originX = Math.floor((width - roomW) / 2);
-    originY = Math.floor(topReserve + (availH - roomH) / 2);
+
+    if (roomW <= width - 16) {
+      originX = Math.floor((width - roomW) / 2);
+    } else {
+      const focusX = player ? player.x : APT_PIXEL_WIDTH / 2;
+      const desiredX = Math.floor(width / 2 - focusX * scale);
+      originX = clamp(desiredX, width - roomW - 8, 8);
+    }
+
+    if (roomH <= availH) {
+      originY = Math.floor(topReserve + (availH - roomH) / 2);
+    } else {
+      const focusY = player ? player.y : APT_PIXEL_HEIGHT / 2;
+      const desiredY = Math.floor(topReserve + availH / 2 - focusY * scale);
+      originY = clamp(desiredY, topReserve + availH - roomH - 4, topReserve + 4);
+    }
   }
 
   function resize() {
@@ -238,7 +257,7 @@ export function createApartmentRenderer(canvas) {
     const wallStyle = aptState.wallStyle || 'cream';
     const decorMode = Boolean(aptUi.decorMode);
 
-    computeRoomTransform(decorMode);
+    computeRoomTransform(decorMode, decorMode ? null : player);
 
     const tilePx = TILE_SIZE * scale;
     const roomW = APT_PIXEL_WIDTH * scale;

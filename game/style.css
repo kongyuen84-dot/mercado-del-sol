@@ -354,6 +354,11 @@ body {
   align-items: center;
   gap: 6px;
   width: min(540px, 92vw);
+  transition: bottom 0.14s steps(3);
+}
+
+.game-root.decor-drawer-open .toast-layer {
+  bottom: 192px;
 }
 
 .toast-banner {
@@ -1683,6 +1688,9 @@ body {
     right: 6px;
     bottom: 30px;
     padding: 6px 7px;
+  }
+  .game-root.decor-drawer-open .toast-layer {
+    bottom: 168px;
   }
   .decor-hint {
     display: none;

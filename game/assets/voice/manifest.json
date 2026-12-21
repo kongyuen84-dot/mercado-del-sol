@@ -1,0 +1,790 @@
+{
+  "version": 1,
+  "format": "audio/mpeg",
+  "bitrate": "32kbps",
+  "sampleRate": 24000,
+  "channels": 1,
+  "voices": [
+    "es-ES-ElviraNeural",
+    "es-ES-AlvaroNeural"
+  ],
+  "clipCount": 155,
+  "totalBytes": 1306719,
+  "entries": {
+    "el café": {
+      "file": "v_001.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "un café con leche por favor": {
+      "file": "v_002.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "el agua": {
+      "file": "v_003.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "un agua fría con hielo": {
+      "file": "v_004.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "el zumo": {
+      "file": "v_005.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "dos zumos fríos por favor": {
+      "file": "v_006.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "el churro": {
+      "file": "v_007.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "dos churros calientes con azúcar": {
+      "file": "v_008.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "el pan": {
+      "file": "v_009.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "un pan tostado con aceite": {
+      "file": "v_010.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "la tortilla": {
+      "file": "v_011.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "una tortilla caliente sin cebolla": {
+      "file": "v_012.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "el gazpacho": {
+      "file": "v_013.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "un gazpacho frío con aceite": {
+      "file": "v_014.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "el chorizo": {
+      "file": "v_015.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "un chorizo asado y picante": {
+      "file": "v_016.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "el queso": {
+      "file": "v_017.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "un queso asado para aquí": {
+      "file": "v_018.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "el jamón": {
+      "file": "v_019.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "un jamón grande para llevar": {
+      "file": "v_020.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "un una": {
+      "file": "v_021.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "un café y una tortilla": {
+      "file": "v_022.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "dos": {
+      "file": "v_023.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "dos churros por favor": {
+      "file": "v_024.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "tres": {
+      "file": "v_025.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "tres panes tostados": {
+      "file": "v_026.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "frío fría": {
+      "file": "v_027.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "un gazpacho frío y un agua fría": {
+      "file": "v_028.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "caliente": {
+      "file": "v_029.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "una tortilla caliente por favor": {
+      "file": "v_030.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "tostado": {
+      "file": "v_031.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "asado": {
+      "file": "v_032.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "dos chorizos asados": {
+      "file": "v_033.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "con": {
+      "file": "v_034.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "un café con leche": {
+      "file": "v_035.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "sin": {
+      "file": "v_036.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "una tortilla sin cebolla": {
+      "file": "v_037.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "la leche": {
+      "file": "v_038.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "un café grande con leche": {
+      "file": "v_039.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "el azúcar": {
+      "file": "v_040.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "un café sin azúcar": {
+      "file": "v_041.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "el hielo": {
+      "file": "v_042.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "un zumo frío con hielo": {
+      "file": "v_043.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "la cebolla": {
+      "file": "v_044.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "una tortilla con cebolla": {
+      "file": "v_045.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "picante salsa picante": {
+      "file": "v_046.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "un chorizo asado picante": {
+      "file": "v_047.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "dulce": {
+      "file": "v_048.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "dos churros dulces": {
+      "file": "v_049.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "el aceite": {
+      "file": "v_050.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "pan tostado con aceite": {
+      "file": "v_051.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "pequeño pequeña": {
+      "file": "v_052.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "un café pequeño por favor": {
+      "file": "v_053.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "grande": {
+      "file": "v_054.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "un zumo grande frío": {
+      "file": "v_055.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "para aquí": {
+      "file": "v_056.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "una tortilla para aquí": {
+      "file": "v_057.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "para llevar": {
+      "file": "v_058.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "dos churros para llevar": {
+      "file": "v_059.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "por favor": {
+      "file": "v_060.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "un café por favor": {
+      "file": "v_061.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "perdón": {
+      "file": "v_062.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "perdón puede repetir": {
+      "file": "v_063.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "la plaza": {
+      "file": "v_064.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "nos vemos en la plaza del sol": {
+      "file": "v_065.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "la fuente": {
+      "file": "v_066.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "el agua fresca de la fuente": {
+      "file": "v_067.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "el banco": {
+      "file": "v_068.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "descanso un momento en el banco": {
+      "file": "v_069.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "el puesto": {
+      "file": "v_070.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "abro mi puesto de tapas cada mañana": {
+      "file": "v_071.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "el apartamento": {
+      "file": "v_072.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "mi apartamento está cerca de la plaza": {
+      "file": "v_073.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "la tienda": {
+      "file": "v_074.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "compro muebles en la tienda del barrio": {
+      "file": "v_075.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "el tablón": {
+      "file": "v_076.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "hay una fiesta en el tablón de la plaza": {
+      "file": "v_077.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "descansar": {
+      "file": "v_078.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "necesito descansar un poco al sol": {
+      "file": "v_079.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "abrir": {
+      "file": "v_080.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "vamos a abrir el puesto": {
+      "file": "v_081.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "próximamente": {
+      "file": "v_082.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "nueva cafetería próximamente": {
+      "file": "v_083.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "la cama": {
+      "file": "v_084.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "voy a la cama a descansar": {
+      "file": "v_085.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "dormir": {
+      "file": "v_086.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "necesito dormir para empezar un nuevo día": {
+      "file": "v_087.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "la cocina": {
+      "file": "v_088.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "preparo el desayuno en la cocina": {
+      "file": "v_089.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "el espejo": {
+      "file": "v_090.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "me miro en el espejo antes de salir": {
+      "file": "v_091.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "el correo": {
+      "file": "v_092.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "hay una postal nueva en el correo": {
+      "file": "v_093.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "la puerta": {
+      "file": "v_094.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "abro la puerta hacia la plaza soleada": {
+      "file": "v_095.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "la alfombra": {
+      "file": "v_096.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "la alfombra del sol da calor al piso": {
+      "file": "v_097.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "la lámpara": {
+      "file": "v_098.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "enciendo la lámpara cálida por la noche": {
+      "file": "v_099.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "la planta": {
+      "file": "v_100.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "esta planta de olivo alegra el apartamento": {
+      "file": "v_101.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "la silla": {
+      "file": "v_102.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_word"
+    },
+    "pongo una silla de madera junto a la ventana": {
+      "file": "v_103.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "cuaderno_example"
+    },
+    "buenos días listo para abrir tu puesto de tapas y café": {
+      "file": "v_104.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "barrio_object"
+    },
+    "bienvenido a casa entra a descansar cocinar y decorar tu apartamento": {
+      "file": "v_105.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "barrio_object"
+    },
+    "la tienda del sol muebles plantas y regalos del barrio próximamente": {
+      "file": "v_106.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "barrio_object"
+    },
+    "el agua fresca de la fuente suena con alegría en el centro de la plaza": {
+      "file": "v_107.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "barrio_object"
+    },
+    "qué bien sienta descansar un momento en un banco al sol": {
+      "file": "v_108.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "barrio_object"
+    },
+    "un banco tranquilo para descansar y escuchar las guitarras de la plaza": {
+      "file": "v_109.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "barrio_object"
+    },
+    "tienes hambre toma una tapa rápida y sigue explorando la plaza": {
+      "file": "v_110.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "barrio_object"
+    },
+    "fiesta esta semana en la plaza del sol don ramiro busca las mejores tapas del barrio": {
+      "file": "v_111.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "barrio_object"
+    },
+    "hacia el café el parque y el metro próximamente nuevas calles del barrio": {
+      "file": "v_112.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "barrio_object"
+    },
+    "a dormir mañana te espera un día soleado en la plaza": {
+      "file": "v_113.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "apartment_object"
+    },
+    "qué bien huele preparo pan tostado y café caliente en mi cocina": {
+      "file": "v_114.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "apartment_object"
+    },
+    "me miro en el espejo antes de bajar a la plaza del sol": {
+      "file": "v_115.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "apartment_object"
+    },
+    "mira hay una postal en español de tus vecinos del barrio": {
+      "file": "v_116.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "apartment_object"
+    },
+    "abro la puerta y salgo a la plaza soleada": {
+      "file": "v_117.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "apartment_object"
+    },
+    "bienvenido al barrio vecino tu café con leche alegra toda la plaza pasa a saludar cuando quieras": {
+      "file": "v_118.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "daily_mail"
+    },
+    "hola estudié toda la mañana pero tus churros calientes con azúcar me salvaron el día gracias chef": {
+      "file": "v_119.mp3",
+      "voice": "es-ES-AlvaroNeural",
+      "category": "daily_mail"
+    },
+    "hoy pinté la fuente del sol al atardecer si pones una planta y una lámpara en tu piso quedará precioso": {
+      "file": "v_120.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "daily_mail"
+    },
+    "buenas amigo después de un turno largo recuerda descansar en casa y dormir bien nos vemos con música": {
+      "file": "v_121.mp3",
+      "voice": "es-ES-AlvaroNeural",
+      "category": "daily_mail"
+    },
+    "estimado chef su puesto mercado del sol tiene el mejor aroma del barrio volveré pronto para probar más tapas": {
+      "file": "v_122.mp3",
+      "voice": "es-ES-AlvaroNeural",
+      "category": "daily_mail"
+    },
+    "buenos días un café con leche por favor": {
+      "file": "v_123.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "day1_order"
+    },
+    "hola quiero un agua fría por favor": {
+      "file": "v_124.mp3",
+      "voice": "es-ES-AlvaroNeural",
+      "category": "day1_order"
+    },
+    "un agua fría": {
+      "file": "v_125.mp3",
+      "voice": "es-ES-AlvaroNeural",
+      "category": "day1_clarified"
+    },
+    "buenas me pones dos churros calientes": {
+      "file": "v_126.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "day1_order"
+    },
+    "dos churros calientes": {
+      "file": "v_127.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "day1_clarified"
+    },
+    "para mí un pan tostado y un zumo frío": {
+      "file": "v_128.mp3",
+      "voice": "es-ES-AlvaroNeural",
+      "category": "day1_order"
+    },
+    "un pan tostado un zumo frío": {
+      "file": "v_129.mp3",
+      "voice": "es-ES-AlvaroNeural",
+      "category": "day1_clarified"
+    },
+    "hola quiero dos cafés con azúcar por favor": {
+      "file": "v_130.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "day1_order"
+    },
+    "dos cafés con azúcar": {
+      "file": "v_131.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "day1_clarified"
+    },
+    "hola": {
+      "file": "v_132.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "greeting"
+    },
+    "buenos días": {
+      "file": "v_133.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "greeting"
+    },
+    "buenas": {
+      "file": "v_134.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "greeting"
+    },
+    "oye perdona": {
+      "file": "v_135.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "greeting"
+    },
+    "qué buen olor": {
+      "file": "v_136.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "greeting"
+    },
+    "buenas tardes soy don ramiro": {
+      "file": "v_137.mp3",
+      "voice": "es-ES-AlvaroNeural",
+      "category": "vip_greeting"
+    },
+    "veamos la calidad de este puesto": {
+      "file": "v_138.mp3",
+      "voice": "es-ES-AlvaroNeural",
+      "category": "vip_greeting"
+    },
+    "me han hablado bien de su plancha": {
+      "file": "v_139.mp3",
+      "voice": "es-ES-AlvaroNeural",
+      "category": "vip_greeting"
+    },
+    "qué rico muchas gracias": {
+      "file": "v_140.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "praise"
+    },
+    "buenísimo volveré pronto": {
+      "file": "v_141.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "praise"
+    },
+    "perfecto qué rápido": {
+      "file": "v_142.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "praise"
+    },
+    "delicioso gracias chef": {
+      "file": "v_143.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "praise"
+    },
+    "estupendo hasta luego": {
+      "file": "v_144.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "praise"
+    },
+    "mmm de maravilla": {
+      "file": "v_145.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "praise"
+    },
+    "exquisito cinco estrellas en mi crónica": {
+      "file": "v_146.mp3",
+      "voice": "es-ES-AlvaroNeural",
+      "category": "vip_praise"
+    },
+    "magistral un verdadero festín en la plaza": {
+      "file": "v_147.mp3",
+      "voice": "es-ES-AlvaroNeural",
+      "category": "vip_praise"
+    },
+    "qué lento me voy a otro puesto": {
+      "file": "v_148.mp3",
+      "voice": "es-ES-AlvaroNeural",
+      "category": "angry"
+    },
+    "lo siento tengo mucha prisa": {
+      "file": "v_149.mp3",
+      "voice": "es-ES-AlvaroNeural",
+      "category": "angry"
+    },
+    "demasiada espera adiós": {
+      "file": "v_150.mp3",
+      "voice": "es-ES-AlvaroNeural",
+      "category": "angry"
+    },
+    "oye la bandeja está vacía": {
+      "file": "v_151.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "mismatch"
+    },
+    "uy está quemado tíralo y haz otro": {
+      "file": "v_152.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "mismatch"
+    },
+    "era para llevar por favor": {
+      "file": "v_153.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "mismatch"
+    },
+    "era para aquí en plato": {
+      "file": "v_154.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "mismatch"
+    },
+    "perdona eso no es lo que pedí": {
+      "file": "v_155.mp3",
+      "voice": "es-ES-ElviraNeural",
+      "category": "mismatch"
+    }
+  }
+}
