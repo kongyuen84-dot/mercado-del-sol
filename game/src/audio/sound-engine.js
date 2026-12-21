@@ -99,6 +99,7 @@ export function createSoundEngine() {
   // Cooldown map to prevent identical cue spam within 30 ms
   const lastCueTime = new Map();
   let lastBurnPulseAt = 0;
+  let footstepSide = 0;
 
   // Speech/stinger ducking timers
   let duckDepth = 1.0;
@@ -800,6 +801,211 @@ export function createSoundEngine() {
     observeStinger('upgrade', cueGain, now, now + 0.62, meta);
   }
 
+  // ==================== BARRIO DEL SOL WORLD SFX ====================
+
+  /** Soft, subtle cobblestone/wood pixel footstep tap (safely throttled & alternating) */
+  function playFootstep(meta) {
+    if (!canPlay() || isOnCooldown('footstep', 185)) return;
+    const now = ctx.currentTime;
+    const cueGain = ctx.createGain();
+    cueGain.gain.setValueAtTime(1, now);
+    cueGain.connect(sfxBus);
+
+    // Subtle left/right cadence + micro pitch variation so walking never feels repetitive
+    footstepSide = 1 - footstepSide;
+    const sideBias = footstepSide === 0 ? 0.96 : 1.05;
+    const pitchMult = sideBias * Math.pow(2, randRange(-45, 45) / 1200);
+    const vol = 0.072 * randRange(0.88, 1.10);
+
+    // Soft cobblestone/sole low-mid tap
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(182 * pitchMult, now);
+    osc.frequency.exponentialRampToValueAtTime(98 * pitchMult, now + 0.036);
+
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(vol, now + 0.004);
+    env.gain.exponentialRampToValueAtTime(0.0006, now + 0.042);
+
+    osc.connect(env);
+    env.connect(cueGain);
+    osc.start(now);
+    osc.stop(now + 0.05);
+
+    // Whisper-soft gritty stone scuff
+    triggerNoiseBurst(now, 0.028, 'bandpass', randRange(1250, 1650) * sideBias, 1.5, 0.032, cueGain);
+    observeStinger('footstep', cueGain, now, now + 0.055, meta);
+  }
+
+  /** Crisp warm wooden/marimba pop when inspecting a Spanish sign or plaza object */
+  function playInteract(meta) {
+    if (!canPlay() || isOnCooldown('interact', 65)) return;
+    const now = ctx.currentTime;
+    const cueGain = ctx.createGain();
+    cueGain.gain.setValueAtTime(1, now);
+    cueGain.connect(sfxBus);
+
+    const p = Math.pow(2, randRange(-25, 25) / 1200);
+    // Inviting 2-note woody marimba pop (D5 -> A5)
+    triggerPluck(587.33 * p, now, 0.11, 0.19, cueGain, 2400);
+    triggerPluck(880.00 * p, now + 0.048, 0.14, 0.17, cueGain, 2900);
+
+    // Subtle 16-bit triangle sparkle accent
+    const tri = ctx.createOscillator();
+    const env = ctx.createGain();
+    tri.type = 'triangle';
+    tri.frequency.setValueAtTime(1174.66 * p, now + 0.052);
+    env.gain.setValueAtTime(0.0001, now + 0.052);
+    env.gain.linearRampToValueAtTime(0.055, now + 0.056);
+    env.gain.exponentialRampToValueAtTime(0.0006, now + 0.15);
+    tri.connect(env);
+    env.connect(cueGain);
+    tri.start(now + 0.052);
+    tri.stop(now + 0.165);
+
+    observeStinger('interact', cueGain, now, now + 0.19, meta);
+  }
+
+  /** Soothing 3-note warm acoustic chord when resting on a plaza bench to regain Energy */
+  function playBenchRest(meta) {
+    if (!canPlay() || isOnCooldown('bench_rest', 250)) return;
+    const now = ctx.currentTime;
+    const cueGain = ctx.createGain();
+    cueGain.gain.setValueAtTime(1, now);
+    cueGain.connect(stingerBus);
+
+    applyDuck(0.50, 0.72, 0.65);
+
+    // Gentle sunlit Fmaj7 acoustic guitar arpeggio (F4 -> A4 -> C5) + soft warm root & halo
+    triggerPluck(174.61, now, 0.85, 0.14, cueGain, 1100);          // F3 warm bass
+    const chord = [
+      { hz: 349.23, t: 0.02, d: 0.68, v: 0.18 },                   // F4
+      { hz: 440.00, t: 0.13, d: 0.72, v: 0.19 },                   // A4
+      { hz: 523.25, t: 0.24, d: 0.82, v: 0.20 },                   // C5
+    ];
+    for (const n of chord) {
+      triggerPluck(n.hz, now + n.t, n.d, n.v, cueGain, 1950);
+    }
+
+    // Soft breathy sunlit chime overtone (E5)
+    const shimmer = ctx.createOscillator();
+    const env = ctx.createGain();
+    shimmer.type = 'sine';
+    shimmer.frequency.setValueAtTime(659.25, now + 0.30);
+    env.gain.setValueAtTime(0.0001, now + 0.30);
+    env.gain.linearRampToValueAtTime(0.065, now + 0.35);
+    env.gain.exponentialRampToValueAtTime(0.0005, now + 1.05);
+    shimmer.connect(env);
+    env.connect(cueGain);
+    shimmer.start(now + 0.30);
+    shimmer.stop(now + 1.08);
+
+    observeStinger('bench_rest', cueGain, now, now + 1.08, meta);
+  }
+
+  /** Cute crisp crunch + happy chime when grabbing a quick tapa snack */
+  function playSnackBite(meta) {
+    if (!canPlay() || isOnCooldown('snack_bite', 120)) return;
+    const now = ctx.currentTime;
+    const cueGain = ctx.createGain();
+    cueGain.gain.setValueAtTime(1, now);
+    cueGain.connect(sfxBus);
+
+    // Two crisp playful tapa/churro crunch bites
+    triggerNoiseBurst(now, 0.055, 'bandpass', randRange(1850, 2250), 1.6, 0.20, cueGain);
+    triggerNoiseBurst(now + 0.085, 0.06, 'bandpass', randRange(2350, 2850), 1.8, 0.18, cueGain);
+    triggerPluck(240, now, 0.04, 0.09, cueGain, 700);
+    triggerPluck(280, now + 0.085, 0.04, 0.08, cueGain, 800);
+
+    // Cheerful 2-note happy marimba/16-bit chime (E5 -> A5)
+    triggerPluck(659.25, now + 0.15, 0.18, 0.17, cueGain, 3000);
+    triggerPluck(880.00, now + 0.215, 0.26, 0.19, cueGain, 3400);
+
+    const sparkle = ctx.createOscillator();
+    const env = ctx.createGain();
+    sparkle.type = 'triangle';
+    sparkle.frequency.setValueAtTime(1760.0, now + 0.22);
+    env.gain.setValueAtTime(0.0001, now + 0.22);
+    env.gain.linearRampToValueAtTime(0.06, now + 0.225);
+    env.gain.exponentialRampToValueAtTime(0.0006, now + 0.40);
+    sparkle.connect(env);
+    env.connect(cueGain);
+    sparkle.start(now + 0.22);
+    sparkle.stop(now + 0.42);
+
+    observeStinger('snack_bite', cueGain, now, now + 0.46, meta);
+  }
+
+  /**
+   * Upbeat brass/guitar flourish when opening your Mercado del Sol stall (`entering = true`)
+   * or warm sunset chime when stepping back out into the plaza (`entering = false`).
+   */
+  function playStallTransition(entering = true, meta) {
+    const isEntering = Boolean(entering);
+    if (!isEntering) {
+      setSizzleActive(false);
+    }
+    setMusicIntensity(isEntering ? 1 : 0);
+
+    if (!canPlay() || isOnCooldown('stall_transition', 140)) return;
+    const now = ctx.currentTime;
+    const cueGain = ctx.createGain();
+    cueGain.gain.setValueAtTime(1, now);
+    cueGain.connect(stingerBus);
+
+    applyDuck(0.35, 0.55, 0.55);
+
+    if (isEntering) {
+      // Upbeat Andalusian guitar upward flourish (A4 -> C#5 -> E5 -> A5) + warm brass bell
+      const strum = [220.0, 329.63, 440.0, 554.37, 659.25, 880.0];
+      strum.forEach((hz, idx) => {
+        triggerPluck(hz, now + idx * 0.036, 0.34, 0.17, cueGain, 3500);
+      });
+      // Gleaming brass counter bell accent on arrival
+      [1046.5, 2093.0, 2888.3].forEach((hz, idx) => {
+        const osc = ctx.createOscillator();
+        const env = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(hz, now + 0.19);
+        env.gain.setValueAtTime(0.0001, now + 0.19);
+        env.gain.linearRampToValueAtTime(0.14 / (idx + 1), now + 0.194);
+        env.gain.exponentialRampToValueAtTime(0.0005, now + 0.68 - idx * 0.14);
+        osc.connect(env);
+        env.connect(cueGain);
+        osc.start(now + 0.19);
+        osc.stop(now + 0.72);
+      });
+      observeStinger('stall_enter', cueGain, now, now + 0.74, meta);
+    } else {
+      // Warm sunset plaza chime (G5 -> E5 -> D5 -> C5 over gentle C major bed)
+      triggerPluck(130.81, now + 0.02, 0.82, 0.14, cueGain, 950);
+      const sunset = [
+        { hz: 783.99, t: 0.00, d: 0.28, v: 0.15 }, // G5
+        { hz: 659.25, t: 0.09, d: 0.30, v: 0.16 }, // E5
+        { hz: 587.33, t: 0.18, d: 0.34, v: 0.16 }, // D5
+        { hz: 523.25, t: 0.28, d: 0.62, v: 0.18 }, // C5
+      ];
+      for (const n of sunset) {
+        triggerPluck(n.hz, now + n.t, n.d, n.v, cueGain, 2100);
+      }
+      // Soft golden bell glow on resolution
+      const glow = ctx.createOscillator();
+      const env = ctx.createGain();
+      glow.type = 'sine';
+      glow.frequency.setValueAtTime(1046.5, now + 0.28);
+      env.gain.setValueAtTime(0.0001, now + 0.28);
+      env.gain.linearRampToValueAtTime(0.075, now + 0.30);
+      env.gain.exponentialRampToValueAtTime(0.0005, now + 0.88);
+      glow.connect(env);
+      env.connect(cueGain);
+      glow.start(now + 0.28);
+      glow.stop(now + 0.90);
+
+      observeStinger('stall_exit', cueGain, now, now + 0.92, meta);
+    }
+  }
+
   // ==================== PLAZA GROOVE SCHEDULER ====================
 
   function getStepDurationSec() {
@@ -1142,6 +1348,11 @@ export function createSoundEngine() {
     playFiestaFever,
     playDayComplete,
     playUpgrade,
+    playFootstep,
+    playInteract,
+    playBenchRest,
+    playSnackBite,
+    playStallTransition,
     playEvent,
     syncFromState,
     getState,
@@ -1176,6 +1387,11 @@ export const playBurnWarning = (meta) => soundEngine.playBurnWarning(meta);
 export const playFiestaFever = (meta) => soundEngine.playFiestaFever(meta);
 export const playDayComplete = (passed, meta) => soundEngine.playDayComplete(passed, meta);
 export const playUpgrade = (meta) => soundEngine.playUpgrade(meta);
+export const playFootstep = (meta) => soundEngine.playFootstep(meta);
+export const playInteract = (meta) => soundEngine.playInteract(meta);
+export const playBenchRest = (meta) => soundEngine.playBenchRest(meta);
+export const playSnackBite = (meta) => soundEngine.playSnackBite(meta);
+export const playStallTransition = (entering, meta) => soundEngine.playStallTransition(entering, meta);
 export const playEvent = (evt, simState) => soundEngine.playEvent(evt, simState);
 export const syncFromState = (simState) => soundEngine.syncFromState(simState);
 

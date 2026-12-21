@@ -148,6 +148,7 @@ export const CATEGORY_LABELS_I18N = Object.freeze({
   size: { en: 'Sizes', yue: '大細份', es: 'Tamaño' },
   service: { en: 'Dining Style', yue: '堂食 / 外賣', es: 'Servicio' },
   expression: { en: 'Expressions', yue: '常用語', es: 'Frases' },
+  barrio: { en: 'Barrio & Plaza', yue: '陽光社區', es: 'El Barrio' },
 });
 
 export const UI_STRINGS = Object.freeze({

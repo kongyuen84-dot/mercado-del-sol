@@ -1476,6 +1476,23 @@ export function createSimulation({ seed, autoStart = false } = {}) {
     return getState();
   }
 
+  function hydrateFromBarrio({ day = 1, coins = 0, upgrades = null, cuadernoKeys = [] } = {}) {
+    if (upgrades && typeof upgrades === 'object') {
+      for (const id of UPGRADE_IDS) {
+        internal.upgrades[id] = Boolean(upgrades[id]);
+      }
+    }
+    if (Array.isArray(cuadernoKeys) && cuadernoKeys.length > 0) {
+      recordCuadernoKeys(cuadernoKeys);
+    }
+    internal.coins = Math.max(0, Math.round(Number(coins) || 0));
+    startDay(Math.max(1, Math.trunc(Number(day) || 1)), {
+      keepCoins: true,
+      isEndless: day > 5,
+    });
+    return getState();
+  }
+
   // Initialize immediately
   reset(initialSeed, { autoStart });
 
@@ -1483,6 +1500,7 @@ export function createSimulation({ seed, autoStart = false } = {}) {
     reset,
     tick,
     dispatch,
+    hydrateFromBarrio,
     getState,
     drainEvents,
     getLegalActions,

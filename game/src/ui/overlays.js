@@ -20,6 +20,7 @@ import {
   getUpgradeMeta,
   getCuadernoEntry,
 } from '../data/i18n.js';
+import { bt } from '../data/barrio-i18n.js';
 import { getSpriteDataUrl } from '../render/pixel-sprites.js';
 
 const UPGRADE_ICONS = {
@@ -227,8 +228,11 @@ export function createOverlays({ overlayRoot, toastLayer, callbacks }) {
         </div>
 
         <div class="btn-row">
-          <button type="button" class="btn btn-primary" id="btn-start-game" data-ga-action="start-game" data-action="start-game">
-            ${escapeHtml(t(lang, 'title.playBtn'))}
+          <button type="button" class="btn btn-primary" id="btn-explore-barrio" data-ui="explore-barrio">
+            ${escapeHtml(bt(lang, 'title.exploreBarrio'))}
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-start-game" data-ga-action="start-game" data-action="start-game">
+            ${escapeHtml(bt(lang, 'title.quickShift'))}
           </button>
         </div>
 
@@ -310,6 +314,9 @@ export function createOverlays({ overlayRoot, toastLayer, callbacks }) {
                 <button type="button" class="btn btn-primary" data-ga-action="start-endless" data-action="start-endless">
                   ${escapeHtml(t(lang, 'day.startEndlessBtn'))}
                 </button>
+                <button type="button" class="btn btn-secondary" data-ui="return-barrio">
+                  ${escapeHtml(bt(lang, 'hud.returnToBarrio'))}
+                </button>
                 <button type="button" class="btn btn-ghost" data-ui="restart-campaign">
                   ↻ ${escapeHtml(t(lang, 'day.restartBtn'))}
                 </button>
@@ -317,6 +324,9 @@ export function createOverlays({ overlayRoot, toastLayer, callbacks }) {
               : `
                 <button type="button" class="btn btn-primary" data-ga-action="next-day" data-action="next-day">
                   ${escapeHtml(t(lang, 'day.startNextBtn', { day: state.day + 1 }))}
+                </button>
+                <button type="button" class="btn btn-secondary" data-ui="return-barrio">
+                  ${escapeHtml(bt(lang, 'hud.returnToBarrio'))}
                 </button>
               `
           }
@@ -354,6 +364,9 @@ export function createOverlays({ overlayRoot, toastLayer, callbacks }) {
         <div class="btn-row">
           <button type="button" class="btn btn-primary" data-ga-action="retry-day" data-action="retry-day">
             ${escapeHtml(t(lang, 'day.retryBtn', { day: state.day }))}
+          </button>
+          <button type="button" class="btn btn-secondary" data-ui="return-barrio">
+            ${escapeHtml(bt(lang, 'hud.returnToBarrio'))}
           </button>
           <button type="button" class="btn btn-ghost" data-ui="open-cuaderno">
             📖 ${escapeHtml(t(lang, 'hud.cuaderno'))}
@@ -497,7 +510,9 @@ export function createOverlays({ overlayRoot, toastLayer, callbacks }) {
     }
 
     const uiCmd = btn.dataset.ui;
-    if (uiCmd === 'toggle-voice') callbacks.onToggleVoice?.();
+    if (uiCmd === 'explore-barrio') callbacks.onExploreBarrio?.();
+    else if (uiCmd === 'return-barrio') callbacks.onReturnToBarrio?.();
+    else if (uiCmd === 'toggle-voice') callbacks.onToggleVoice?.();
     else if (uiCmd === 'toggle-music') callbacks.onToggleMusic?.();
     else if (uiCmd === 'toggle-mute') callbacks.onToggleMute?.();
     else if (uiCmd === 'close-modal') {

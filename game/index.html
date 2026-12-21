@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Mercado del Sol — 16-Bit Tapas &amp; Café Plaza</title>
+  <title>Barrio del Sol · Mercado del Sol — 16-Bit Spanish Plaza</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%231d4e89'/%3E%3Crect x='1' y='1' width='14' height='14' fill='%232b1810'/%3E%3Crect x='2' y='2' width='12' height='12' fill='%231d4e89'/%3E%3Crect x='5' y='5' width='6' height='6' fill='%23f4b942'/%3E%3Crect x='6' y='6' width='4' height='4' fill='%23ffe680'/%3E%3Crect x='7' y='2' width='2' height='2' fill='%23f4b942'/%3E%3Crect x='7' y='12' width='2' height='2' fill='%23f4b942'/%3E%3Crect x='2' y='7' width='2' height='2' fill='%23f4b942'/%3E%3Crect x='12' y='7' width='2' height='2' fill='%23f4b942'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./style.css" />
   <script>
@@ -13,9 +13,14 @@
 </head>
 <body>
   <div id="game-root" class="game-root">
-    <!-- Top 16-Bit Pixel Awning HUD -->
-    <header id="hud-bar" class="hud-bar" aria-label="Market Stall Status">
-      <div class="hud-left">
+    <!-- Top 16-Bit Pixel Awning HUD (Dual-Mode: Stall Shift OR Walkable Barrio) -->
+    <header id="hud-bar" class="hud-bar" aria-label="Game Status">
+      <!-- STALL MODE LEFT HUD -->
+      <div class="hud-left" id="hud-left-stall">
+        <button id="btn-back-barrio" class="hud-btn hud-barrio-back" type="button" title="Return to Barrio del Sol">
+          <span id="hud-lbl-back-barrio">← Barrio</span>
+        </button>
+
         <div class="hud-brand" id="hud-day-badge">
           <span class="sun-emblem" aria-hidden="true">☀</span>
           <div class="hud-day-text">
@@ -25,7 +30,7 @@
         </div>
 
         <div class="hud-pill hud-orders" id="hud-orders-pill" title="Orders served today">
-          <span class="pill-icon" aria-hidden="true">🍽</span>
+          <span class="pill-icon" aria-hidden="true">🥘</span>
           <span class="pill-value" id="hud-orders-value">0 / 5</span>
         </div>
 
@@ -44,8 +49,44 @@
         </div>
       </div>
 
+      <!-- BARRIO MODE LEFT HUD -->
+      <div class="hud-left hidden" id="hud-left-barrio">
+        <button id="btn-barrio-avatar" class="hud-avatar-btn" type="button" title="Customize Avatar">
+          <img id="hud-avatar-img" class="hud-avatar-img" alt="" width="24" height="28" />
+          <span id="hud-avatar-name" class="hud-avatar-name">Sol</span>
+        </button>
+
+        <div class="hud-pill hud-time-pill" id="hud-time-pill" title="World Day &amp; Time">
+          <span id="hud-time-icon" aria-hidden="true">☀</span>
+          <span id="hud-time-value">Day 1 · Morning</span>
+        </div>
+
+        <div class="hud-needs" id="hud-needs" aria-label="Player Needs">
+          <div class="need-chip" id="need-energy-chip" title="Energy">
+            <span class="need-ico" aria-hidden="true">⚡</span>
+            <span class="need-bar"><span class="need-fill energy" id="need-energy-fill" style="width:90%"></span></span>
+            <span class="need-num" id="need-energy-num">90</span>
+          </div>
+          <div class="need-chip" id="need-hunger-chip" title="Hunger">
+            <span class="need-ico" aria-hidden="true">🥖</span>
+            <span class="need-bar"><span class="need-fill hunger" id="need-hunger-fill" style="width:85%"></span></span>
+            <span class="need-num" id="need-hunger-num">85</span>
+          </div>
+          <div class="need-chip" id="need-mood-chip" title="Mood">
+            <span class="need-ico" aria-hidden="true">😊</span>
+            <span class="need-bar"><span class="need-fill mood" id="need-mood-fill" style="width:85%"></span></span>
+            <span class="need-num" id="need-mood-num">85</span>
+          </div>
+        </div>
+
+        <div class="hud-pill hud-coins" id="hud-barrio-coins-pill" title="Coins">
+          <span class="pill-icon" aria-hidden="true">🪙</span>
+          <span class="pill-value" id="hud-barrio-coins-value">€15</span>
+        </div>
+      </div>
+
+      <!-- SHARED RIGHT CONTROLS -->
       <div class="hud-right">
-        <!-- Live Language Switcher (EN | 粵語 | ES) -->
         <div class="lang-switcher" id="hud-lang-switcher" role="group" aria-label="Language">
           <button type="button" class="lang-btn active" data-lang="en" aria-pressed="true">EN</button>
           <button type="button" class="lang-btn" data-lang="yue" aria-pressed="false">粵語</button>
@@ -73,9 +114,9 @@
       </div>
     </header>
 
-    <!-- Main Interactive 16-Bit Pixel Market Canvas Stage -->
+    <!-- Main Interactive 16-Bit Pixel Stage -->
     <main class="stage-wrap" id="stage-wrap">
-      <canvas id="plaza-canvas" class="plaza-canvas" aria-label="Mercado del Sol interactive pixel-art stall"></canvas>
+      <canvas id="plaza-canvas" class="plaza-canvas" aria-label="Barrio del Sol and Mercado del Sol interactive pixel-art canvas"></canvas>
 
       <!-- Live non-blocking feedback / Day Intro toast -->
       <div id="toast-layer" class="toast-layer" aria-live="polite"></div>
@@ -85,7 +126,7 @@
         <div id="footer-status" class="footer-status">
           Click ingredients to build a tray · Click a patron or drag the tray to serve
         </div>
-        <div class="footer-keys" id="footer-keys" aria-hidden="true">
+        <div class="footer-keys" id="footer-keys-stall" aria-hidden="true">
           <span><kbd>1</kbd>–<kbd>0</kbd> <em id="fk-ing">Items</em></span>
           <span><kbd>P</kbd> <em id="fk-plancha">Plancha</em></span>
           <span><kbd>F</kbd> <em id="fk-cooler">Chill</em></span>
@@ -93,10 +134,16 @@
           <span><kbd>B</kbd> <em id="fk-bell">¿Perdón?</em></span>
           <span><kbd>Esc</kbd> <em id="fk-help">Help</em></span>
         </div>
+        <div class="footer-keys hidden" id="footer-keys-barrio" aria-hidden="true">
+          <span><kbd>WASD</kbd>/<kbd>↑↓←→</kbd> <em id="fkb-move">Walk</em></span>
+          <span><kbd>Space</kbd>/<kbd>E</kbd> <em id="fkb-interact">Interact</em></span>
+          <span><kbd>C</kbd> <em id="fkb-notebook">Notebook</em></span>
+          <span><kbd>Esc</kbd> <em id="fkb-help">Help</em></span>
+        </div>
       </footer>
     </main>
 
-    <!-- Modal / Screen Overlays (Title, End-of-Day Shop, Cuaderno, Pause, Victory/Retry) -->
+    <!-- Modal / Screen Overlays (Title, Create-a-Sim, World Inspector, End-of-Day Shop, Cuaderno, Pause) -->
     <div id="overlay-root" class="overlay-root" role="region" aria-label="Game Menus"></div>
   </div>
 
