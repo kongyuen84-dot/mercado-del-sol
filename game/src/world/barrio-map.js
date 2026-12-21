@@ -302,14 +302,15 @@ export const BARRIO_BUILDINGS = Object.freeze([
 ]);
 
 /**
- * Player spawn point: sunlit south-center plaza looking north toward fountain & stall.
+ * Player spawn point: sunny upper-center plaza framing both Mercado del Sol (north)
+ * and La Fuente del Sol (south-east) immediately on entry!
  */
 export const BARRIO_SPAWN = Object.freeze({
-  tileX: 15.5,
-  tileY: 15.2,
-  x: 15.5 * TILE_SIZE,
-  y: 15.2 * TILE_SIZE,
-  facing: 'up',
+  tileX: 13.5,
+  tileY: 8.3,
+  x: 13.5 * TILE_SIZE,
+  y: 8.3 * TILE_SIZE,
+  facing: 'down',
 });
 
 // Build solid collision matrix combining solid tiles, solid objects, and solid props

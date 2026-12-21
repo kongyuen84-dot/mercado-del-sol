@@ -169,7 +169,7 @@ export function createBarrioOverlays({ overlayRoot, callbacks }) {
     if (obj.id === 'mercado_stall') {
       actionBtnHtml = lowEnergy
         ? `<button type="button" class="btn btn-gold" disabled>⚡ ${escapeHtml(bt(lang, 'inspect.lowEnergyWarn', { energy }))}</button>`
-        : `<button type="button" class="btn btn-primary" id="btn-barrio-open-stall" data-barrio-act="open_stall">${escapeHtml(copy.actionLabel)} (${escapeHtml(bt(lang, 'hud.shiftDay', { day: lifeState.stallDay }))})</button>`;
+        : `<button type="button" class="btn btn-primary" id="btn-barrio-open-stall" data-barrio-act="open_stall">${escapeHtml(copy.actionLabel)} · ${escapeHtml(bt(lang, 'hud.shiftDay', { day: lifeState.stallDay }))}</button>`;
     } else if (obj.id === 'plaza_bench_1' || obj.id === 'plaza_bench_2') {
       actionBtnHtml = `<button type="button" class="btn btn-primary" data-barrio-act="rest_bench">${escapeHtml(copy.actionLabel)}</button>`;
     } else if (obj.id === 'tapa_cart_snack') {

@@ -693,10 +693,10 @@ export function createCanvasRenderer(canvas) {
     const showGloss = lang !== 'es' && (state.day <= 2 || customer.clarified);
     const glossText = showGloss ? getOrderGloss(lang, order) : '';
 
-    const speakW = compact ? 20 : 28;
+    const speakW = compact ? 22 : 28;
     const padX = compact ? 5 : 9;
     const fullTextW = Math.max(82, maxB.w - padX * 2);
-    const firstLineW = Math.max(66, fullTextW - speakW - 3);
+    const firstLineW = Math.max(58, fullTextW - speakW - (compact ? 8 : 3));
     const fontSize = compact ? 9.5 : (maxB.w < 220 ? 12 : 13);
     const lineH = fontSize + (compact ? 2.5 : 3);
 

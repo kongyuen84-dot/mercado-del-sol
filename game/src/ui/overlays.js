@@ -103,13 +103,16 @@ export function createOverlays({ overlayRoot, toastLayer, callbacks }) {
         const entry = getCuadernoEntry(lang, raw);
         const discovered = discoveredKeys.has(entry.key);
         if (!discovered) {
+          const lockedMsg = entry.category === 'barrio'
+            ? t(lang, 'cuaderno.lockedBarrio')
+            : t(lang, 'cuaderno.lockedDesc');
           return `
             <div class="stamp-card">
               <div class="stamp-top">
                 <span class="stamp-es">???</span>
                 <span class="stamp-en">${escapeHtml(entry.categoryLabel)}</span>
               </div>
-              <div class="stamp-ex">${escapeHtml(t(lang, 'cuaderno.lockedDesc'))}</div>
+              <div class="stamp-ex">${escapeHtml(lockedMsg)}</div>
             </div>
           `;
         }
@@ -187,7 +190,7 @@ export function createOverlays({ overlayRoot, toastLayer, callbacks }) {
     `;
   }
 
-  function renderTitle(audioState, lang) {
+  function renderTitle(audioState, lang, savedMeta = {}) {
     overlayRoot.className = 'overlay-root active title-mode';
     const langPills = LANGUAGES.map((code) => `
       <button type="button" class="title-lang-btn ${lang === code ? 'active' : ''}" data-set-lang="${code}" aria-pressed="${lang === code}">
@@ -195,44 +198,36 @@ export function createOverlays({ overlayRoot, toastLayer, callbacks }) {
       </button>
     `).join('');
 
+    const hasSave = Boolean(savedMeta.hasSave);
+    const playLabel = hasSave
+      ? bt(lang, 'title.continuePlay', { name: savedMeta.name || 'Sol' })
+      : bt(lang, 'title.playNow');
+
     overlayRoot.innerHTML = `
-      <div class="card">
+      <div class="card card-compact card-title-clean">
         <div class="tile-strip"></div>
-        <div class="title-crest">
+        <div class="title-crest" style="margin-bottom:10px;">
           <div class="title-badge">${escapeHtml(t(lang, 'title.badge'))}</div>
           <h1 class="title-main">Mercado del Sol</h1>
-          <p class="title-sub">${escapeHtml(t(lang, 'title.subtitle'))}</p>
+          <p class="title-sub">${escapeHtml(bt(lang, 'title.barrioHint'))}</p>
         </div>
 
         <div class="title-lang-bar">
-          <span class="title-lang-label">🌐 ${escapeHtml(t(lang, 'title.langLabel'))}:</span>
           <div class="title-lang-pills">${langPills}</div>
         </div>
 
-        <div class="howto-grid">
-          <div class="howto-step">
-            <div class="howto-icon">🗣</div>
-            <h3>${escapeHtml(t(lang, 'title.step1Title'))}</h3>
-            <p>${escapeHtml(t(lang, 'title.step1Desc'))}</p>
-          </div>
-          <div class="howto-step">
-            <div class="howto-icon">🔥</div>
-            <h3>${escapeHtml(t(lang, 'title.step2Title'))}</h3>
-            <p>${escapeHtml(t(lang, 'title.step2Desc'))}</p>
-          </div>
-          <div class="howto-step">
-            <div class="howto-icon">🛎</div>
-            <h3>${escapeHtml(t(lang, 'title.step3Title'))}</h3>
-            <p>${escapeHtml(t(lang, 'title.step3Desc'))}</p>
-          </div>
+        <div class="btn-row" style="margin-top:14px;">
+          <button type="button" class="btn btn-primary btn-hero-play" id="btn-explore-barrio" data-ui="explore-barrio">
+            ${escapeHtml(playLabel)}
+          </button>
         </div>
 
-        <div class="btn-row">
-          <button type="button" class="btn btn-primary" id="btn-explore-barrio" data-ui="explore-barrio">
-            ${escapeHtml(bt(lang, 'title.exploreBarrio'))}
+        <div class="btn-row" style="margin-top:10px;gap:8px;">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-customize-title" data-ui="customize-look">
+            🎨 ${escapeHtml(bt(lang, 'title.customizeBtn'))}
           </button>
-          <button type="button" class="btn btn-secondary" id="btn-start-game" data-ga-action="start-game" data-action="start-game">
-            ${escapeHtml(bt(lang, 'title.quickShift'))}
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-start-game" data-ga-action="start-game" data-action="start-game">
+            🥘 ${escapeHtml(bt(lang, 'title.quickShiftBtn'))}
           </button>
         </div>
 
@@ -376,7 +371,8 @@ export function createOverlays({ overlayRoot, toastLayer, callbacks }) {
     `;
   }
 
-  function renderCuadernoModal(state, lang) {
+  function renderCuadernoModal(state, lang, inBarrio = false) {
+    const closeLabel = inBarrio ? t(lang, 'cuaderno.backToBarrio') : t(lang, 'cuaderno.closeBtn');
     overlayRoot.className = 'overlay-root active';
     overlayRoot.innerHTML = `
       <div class="card card-wide">
@@ -386,7 +382,7 @@ export function createOverlays({ overlayRoot, toastLayer, callbacks }) {
             <h2 class="title-main" style="font-size:25px;">📖 ${escapeHtml(t(lang, 'cuaderno.title'))}</h2>
             <p class="title-sub" style="margin-top:2px;font-size:12.5px;">${escapeHtml(t(lang, 'cuaderno.subtitle'))}</p>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" data-ui="close-modal">✕ ${escapeHtml(t(lang, 'cuaderno.closeBtn'))}</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-ui="close-modal">✕ ${escapeHtml(closeLabel)}</button>
         </div>
         ${buildCuadernoHtml(state, lang)}
       </div>
@@ -432,9 +428,11 @@ export function createOverlays({ overlayRoot, toastLayer, callbacks }) {
     `;
   }
 
-  function render(state, audioState = { voice: true, music: true, muted: false }, rawLang = 'en') {
+  function render(state, audioState = { voice: true, music: true, muted: false }, rawLang = 'en', opts = {}) {
     if (!overlayRoot || !state) return;
     const lang = normalizeLang(rawLang);
+    const inBarrio = Boolean(opts.inBarrio);
+    const savedMeta = opts.savedMeta || {};
 
     const sig = JSON.stringify({
       phase: state.phase,
@@ -446,12 +444,14 @@ export function createOverlays({ overlayRoot, toastLayer, callbacks }) {
       shopTab,
       audioState,
       lang,
+      inBarrio,
+      savedMeta,
     });
     if (sig === lastRenderSignature) return;
     lastRenderSignature = sig;
 
     if (activeModal === 'cuaderno') {
-      renderCuadernoModal(state, lang);
+      renderCuadernoModal(state, lang, inBarrio);
       return;
     }
     if (activeModal === 'help') {
@@ -460,7 +460,7 @@ export function createOverlays({ overlayRoot, toastLayer, callbacks }) {
     }
 
     if (state.phase === PHASES.TITLE) {
-      renderTitle(audioState, lang);
+      renderTitle(audioState, lang, savedMeta);
     } else if (state.phase === PHASES.DAY_COMPLETE) {
       renderDayComplete(state, false, lang);
     } else if (state.phase === PHASES.CAMPAIGN_WON) {
@@ -511,6 +511,7 @@ export function createOverlays({ overlayRoot, toastLayer, callbacks }) {
 
     const uiCmd = btn.dataset.ui;
     if (uiCmd === 'explore-barrio') callbacks.onExploreBarrio?.();
+    else if (uiCmd === 'customize-look') callbacks.onCustomizeLook?.();
     else if (uiCmd === 'return-barrio') callbacks.onReturnToBarrio?.();
     else if (uiCmd === 'toggle-voice') callbacks.onToggleVoice?.();
     else if (uiCmd === 'toggle-music') callbacks.onToggleMusic?.();

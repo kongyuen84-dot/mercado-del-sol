@@ -451,6 +451,17 @@ body {
   width: min(560px, 94vw);
 }
 
+.card-title-clean {
+  width: min(520px, 94vw);
+  padding: 20px 24px;
+}
+
+.btn-hero-play {
+  min-width: 230px;
+  font-size: 20px;
+  padding: 13px 36px;
+}
+
 .card-wide {
   width: min(880px, 96vw);
   padding: 14px 20px;

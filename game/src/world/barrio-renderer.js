@@ -237,16 +237,19 @@ export function createBarrioRenderer(canvas) {
 
   function drawInteractPrompt(obj, viewCamX, viewCamY, tNow, lang) {
     if (!obj) return;
+    const isTouchWidth = width < 640;
     const sx = Math.round(obj.x * scale - viewCamX);
-    const baseY = Math.round((obj.y - (obj.id === 'mercado_stall' ? 24 : obj.id === 'plaza_fountain' ? 22 : 16)) * scale - viewCamY);
+    // Offset cleanly above building signboards & fountain rim so badges never crowd signs
+    const verticalLift = obj.id === 'mercado_stall' ? 36 : obj.id === 'plaza_fountain' ? 28 : 18;
+    const baseY = Math.round((obj.y - verticalLift) * scale - viewCamY);
     const bob = Math.round(Math.sin(tNow * 0.008) * 3);
 
     // Bouncing golden pixel `!` badge
-    drawBarrioSprite(ctx, 'interact_badge', sx, baseY + bob - 18, scale === 2 ? 2 : 2, { anchorX: 0.5, anchorY: 1 });
+    drawBarrioSprite(ctx, 'interact_badge', sx, baseY + bob - 16, 2, { anchorX: 0.5, anchorY: 1 });
 
-    // Crisp Spanish + prompt pill right above the badge
+    // Crisp Spanish prompt pill right above the badge (omit desktop [E] key on touch widths)
     const copy = getBarrioObjectCopy(lang, obj.id);
-    const label = `${copy.titleEs} · [E]`;
+    const label = isTouchWidth ? copy.titleEs : `${copy.titleEs} · [E]`;
     ctx.save();
     ctx.font = `900 ${scale === 2 ? 10 : 11}px ${FONT_CJK}`;
     const tw = Math.ceil(ctx.measureText(label).width) + 14;

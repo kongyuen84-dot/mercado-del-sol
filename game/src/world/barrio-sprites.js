@@ -1390,9 +1390,11 @@ function bakeGridToCanvas(grid, palette = BARRIO_COLORS) {
 }
 
 /**
- * Normalize an avatarConfig accepting either numeric indices or string IDs.
+ * Normalize an avatarConfig accepting either numeric indices, string IDs,
+ * or already-normalized `{ skinIdx, hairIdx, hairColorIdx, shirtColorIdx }`.
  */
 function normalizeAvatarConfig(cfg = {}) {
+  const safeCfg = cfg && typeof cfg === 'object' ? cfg : {};
   const resolveIdx = (val, list, fallback = 0) => {
     if (typeof val === 'number' && Number.isFinite(val)) {
       return ((Math.floor(val) % list.length) + list.length) % list.length;
@@ -1404,10 +1406,10 @@ function normalizeAvatarConfig(cfg = {}) {
     return fallback;
   };
 
-  const skinIdx = resolveIdx(cfg.skin, AVATAR_SKIN_TONES, 1);
-  const hairIdx = resolveIdx(cfg.hair, AVATAR_HAIR_STYLES, 0);
-  const hairColorIdx = resolveIdx(cfg.hairColor, AVATAR_HAIR_COLORS, 0);
-  const shirtColorIdx = resolveIdx(cfg.shirtColor, AVATAR_SHIRT_COLORS, 0);
+  const skinIdx = resolveIdx(safeCfg.skin ?? safeCfg.skinIdx, AVATAR_SKIN_TONES, 1);
+  const hairIdx = resolveIdx(safeCfg.hair ?? safeCfg.hairIdx, AVATAR_HAIR_STYLES, 0);
+  const hairColorIdx = resolveIdx(safeCfg.hairColor ?? safeCfg.hairColorIdx, AVATAR_HAIR_COLORS, 0);
+  const shirtColorIdx = resolveIdx(safeCfg.shirtColor ?? safeCfg.shirtColorIdx, AVATAR_SHIRT_COLORS, 0);
 
   return { skinIdx, hairIdx, hairColorIdx, shirtColorIdx };
 }
@@ -1658,7 +1660,7 @@ export function getAvatarPreviewDataUrl(avatarConfig = {}, scale = 5, opts = {})
     return previewDataUrlCache.get(cacheKey);
   }
 
-  const src = getAvatarCanvas(norm, facing, walkFrame);
+  const src = getAvatarCanvas(avatarConfig, facing, walkFrame);
   if (!src || typeof src.toDataURL !== 'function') return '';
 
   const out = createOffscreenCanvas(src.width * s, src.height * s);

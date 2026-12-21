@@ -16,6 +16,10 @@ export const BARRIO_UI_STRINGS = Object.freeze({
   en: {
     'title.exploreBarrio': '☀ Explore Barrio del Sol',
     'title.quickShift': '🍽 Quick Stall Shift',
+    'title.playNow': '▶ Play',
+    'title.continuePlay': '▶ Continue ({name})',
+    'title.customizeBtn': 'Customize Look',
+    'title.quickShiftBtn': 'Quick Stall Shift',
     'title.barrioHint': 'Walk the sunlit Spanish plaza, recharge on benches, and run your tapas stall!',
 
     'hud.barrioTitle': 'Barrio del Sol',
@@ -29,6 +33,7 @@ export const BARRIO_UI_STRINGS = Object.freeze({
     'hud.shiftDay': 'Stall Day {day}',
 
     'footer.barrioControls': 'WASD / Arrows or Tap anywhere to walk · Space / E to interact with signs & stall',
+    'barrio.footerCompact': 'Tap anywhere to walk & interact',
     'footer.keyMove': 'Walk',
     'footer.keyInteract': 'Interact',
     'footer.keyStall': 'Open Stall',
@@ -72,6 +77,10 @@ export const BARRIO_UI_STRINGS = Object.freeze({
   yue: {
     'title.exploreBarrio': '☀ 進入陽光社區！',
     'title.quickShift': '🍽 快速開檔',
+    'title.playNow': '▶ 即刻開玩',
+    'title.continuePlay': '▶ 繼續玩（{name}）',
+    'title.customizeBtn': '自訂造型',
+    'title.quickShiftBtn': '快速開檔',
     'title.barrioHint': '喺陽光西班牙廣場散步、坐長櫈唞吓、仲可以隨時開檔賣 Tapas！',
 
     'hud.barrioTitle': '陽光社區',
@@ -85,6 +94,7 @@ export const BARRIO_UI_STRINGS = Object.freeze({
     'hud.shiftDay': '檔口第 {day} 日',
 
     'footer.barrioControls': '用 WASD / 方向鍵或者撳地圖周圍行 · 按 Space / E 同物件或檔口互動',
+    'barrio.footerCompact': '撳地圖行路・撳物件互動',
     'footer.keyMove': '行路',
     'footer.keyInteract': '互動',
     'footer.keyStall': '開檔',
@@ -100,7 +110,7 @@ export const BARRIO_UI_STRINGS = Object.freeze({
     'cas.shirtLabel': '衫色',
     'cas.hair.short': '短髮',
     'cas.hair.wavy': '捲髮',
-    'cas.hair.bun': '丸子頭',
+    'cas.hair.bun': '髮髻',
     'cas.hair.cap': '鴨舌帽',
     'cas.enterBtn': '☀ 進入陽光社區！',
     'cas.saveBtn': '✓ 儲存造型',
@@ -109,7 +119,7 @@ export const BARRIO_UI_STRINGS = Object.freeze({
     'inspect.closeBtn': '關閉',
     'inspect.stampedBadge': '📖 已收錄入市場筆記！',
     'inspect.comingSoonBadge': '🚧 快將開幕',
-    'inspect.interactPrompt': '按 E 或輕觸互動',
+    'inspect.interactPrompt': '按 E 或撳一下互動',
     'inspect.shiftReady': '準備好開檔（第 {day} 日營業）！',
     'inspect.lowEnergyWarn': '太攰啦（精力 {energy}/100 ⚡）！先去廣場長櫈坐低唞吓啦。',
 
@@ -128,6 +138,10 @@ export const BARRIO_UI_STRINGS = Object.freeze({
   es: {
     'title.exploreBarrio': '☀ ¡Explorar el Barrio!',
     'title.quickShift': '🍽 Turno Rápido',
+    'title.playNow': '▶ ¡A Jugar!',
+    'title.continuePlay': '▶ Continuar ({name})',
+    'title.customizeBtn': 'Personalizar',
+    'title.quickShiftBtn': 'Turno Rápido',
     'title.barrioHint': '¡Pasea por la plaza soleada, descansa en los bancos y abre tu puesto de tapas!',
 
     'hud.barrioTitle': 'Barrio del Sol',
@@ -141,6 +155,7 @@ export const BARRIO_UI_STRINGS = Object.freeze({
     'hud.shiftDay': 'Puesto Día {day}',
 
     'footer.barrioControls': 'WASD / Flechas o Clic para caminar · Espacio / E para interactuar',
+    'barrio.footerCompact': 'Toca para caminar e interactuar',
     'footer.keyMove': 'Caminar',
     'footer.keyInteract': 'Interactuar',
     'footer.keyStall': 'Abrir Puesto',
@@ -190,7 +205,7 @@ export const BARRIO_OBJECT_COPY = Object.freeze({
       title: 'Mercado del Sol (Your Stall)',
       meaning: 'Good morning! Ready to open your tapas & café stall?',
       desc: 'Serve Spanish orders to earn euros (€), unlock upgrades, and stamp your Cuaderno.',
-      actionLabel: '🔥 Open Tapas Stall (Shift)',
+      actionLabel: '🔥 Open Tapas Stall',
     },
     yue: {
       title: '太陽市集（你嘅檔口）',
@@ -202,7 +217,7 @@ export const BARRIO_OBJECT_COPY = Object.freeze({
       title: 'Mercado del Sol',
       meaning: '¡Tu puesto de tapas y café en la plaza!',
       desc: 'Atiende pedidos en español, gana monedas € y mejora tu puesto.',
-      actionLabel: '🔥 Abrir Puesto (Turno)',
+      actionLabel: '🔥 Abrir Puesto',
     },
   },
 
@@ -332,7 +347,7 @@ export const BARRIO_OBJECT_COPY = Object.freeze({
     },
     yue: {
       title: '街頭小食桶',
-      meaning: '肚餓呀？食件快手 Tapas 再繼續逛廣場啦！',
+      meaning: '肚餓呀？食件快手 Tapas 再繼續行廣場啦！',
       desc: '只係 €4（唔夠錢街坊仲會免費請你試食！），回復飽肚 +30 🍽️ 同心情 +8 😊。',
       actionLabel: '🥖 食件小食 (-€4, +30 🍽️)',
     },

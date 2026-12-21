@@ -25,7 +25,7 @@ export const CUADERNO_GLOSSARY = Object.freeze({
     en: 'coffee',
     yue: '咖啡',
     noteEn: 'Masculine noun — served hot by default unless asked frío.',
-    noteYue: '陽性名詞，默認熱飲，聽到 frío 先要入雪櫃。',
+    noteYue: '陽性名詞，預設熱飲，聽到 frío 先要入雪櫃。',
     category: 'drink',
     exampleEs: 'Un café con leche, por favor.',
   },
@@ -1202,7 +1202,7 @@ export function buildMismatchFeedback(mismatch) {
       return {
         es: '¡Perdona, eso no es lo que pedí!',
         en: 'Wrong item — check the Spanish nouns on their order.',
-        yue: '出錯餐啦！再睇清楚客人點嘅西班牙文食物名！',
+        yue: '出錯餐啦！再睇清楚客人叫嘅西班牙文食物名！',
       };
   }
 }

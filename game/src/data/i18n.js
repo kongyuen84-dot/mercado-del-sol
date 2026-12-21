@@ -249,7 +249,9 @@ export const UI_STRINGS = Object.freeze({
     'cuaderno.listenHint': 'Tap 🔊 Listen to hear native Spanish',
     'cuaderno.listenBtn': '🔊 Listen',
     'cuaderno.lockedDesc': 'Discover by serving orders on the plaza',
+    'cuaderno.lockedBarrio': 'Explore Barrio del Sol to unlock this Spanish word!',
     'cuaderno.closeBtn': 'Back to Stall',
+    'cuaderno.backToBarrio': 'Back to Barrio',
 
     'help.title': 'Paused · Controls & Tips',
     'help.controlsTitle': 'Quick Controls',
@@ -368,7 +370,9 @@ export const UI_STRINGS = Object.freeze({
     'cuaderno.listenHint': '撳 🔊 聽發音 跟住讀西班牙文',
     'cuaderno.listenBtn': '🔊 聽發音',
     'cuaderno.lockedDesc': '繼續做生意就會解鎖呢個西班牙文詞彙',
+    'cuaderno.lockedBarrio': '喺陽光社區行吓互動就會解鎖！',
     'cuaderno.closeBtn': '返去開檔',
+    'cuaderno.backToBarrio': '返去社區',
 
     'help.title': '暫停 · 操作同貼士',
     'help.controlsTitle': '快捷操作',
@@ -487,7 +491,9 @@ export const UI_STRINGS = Object.freeze({
     'cuaderno.listenHint': 'Haz clic en 🔊 Oír para practicar',
     'cuaderno.listenBtn': '🔊 Oír',
     'cuaderno.lockedDesc': 'Descúbrelo sirviendo pedidos en la plaza',
+    'cuaderno.lockedBarrio': '¡Explora el barrio para desbloquear esta palabra!',
     'cuaderno.closeBtn': 'Volver al puesto',
+    'cuaderno.backToBarrio': 'Volver al Barrio',
 
     'help.title': 'Pausa · Controles y Consejos',
     'help.controlsTitle': 'Controles Rápidos',

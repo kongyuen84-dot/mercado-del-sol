@@ -344,6 +344,11 @@ function isAnyModalOpen() {
   return overlays.isModalOpen() || barrioOverlays.isOpen();
 }
 
+function getBarrioFooterHint(lang) {
+  const narrow = typeof window !== 'undefined' && window.innerWidth <= 640;
+  return narrow ? bt(lang, 'barrio.footerCompact') : bt(lang, 'footer.barrioControls');
+}
+
 function renderActiveOverlays() {
   if (appMode === 'barrio' && barrioOverlays.isOpen() && !overlays.isModalOpen()) {
     barrioOverlays.render(life.getState(), currentLang);
@@ -355,7 +360,14 @@ function renderActiveOverlays() {
     overlays.invalidate();
     return;
   }
-  overlays.render(getCombinedOverlayState(), getAudioStateSnapshot(), currentLang);
+  const ls = life.getState();
+  overlays.render(getCombinedOverlayState(), getAudioStateSnapshot(), currentLang, {
+    inBarrio: appMode === 'barrio',
+    savedMeta: {
+      hasSave: Boolean(ls.avatarCreated),
+      name: ls.avatar?.name || 'Sol',
+    },
+  });
 }
 
 function syncModeChrome() {
@@ -455,7 +467,7 @@ function setLanguage(newLang) {
   updateHud(currentState);
   updateBarrioHud();
   refreshActiveToast();
-  setFooterMessage(appMode === 'barrio' ? bt(currentLang, 'footer.barrioControls') : t(currentLang, 'footer.status'));
+  setFooterMessage(appMode === 'barrio' ? getBarrioFooterHint(currentLang) : t(currentLang, 'footer.status'));
   overlays.invalidate();
   barrioOverlays.invalidate();
   renderActiveOverlays();
@@ -529,7 +541,7 @@ function updateHud(state) {
 
 /* ==================== BARRIO DEL SOL MODE TRANSITIONS ==================== */
 
-function enterBarrioMode({ openCasIfNeeded = true } = {}) {
+function enterBarrioMode({ openCas = false } = {}) {
   appMode = 'barrio';
   keysHeld.clear();
   barrioUi.walkTarget = null;
@@ -540,16 +552,22 @@ function enterBarrioMode({ openCasIfNeeded = true } = {}) {
   stopSpeaking();
   vfx.clear();
 
+  const lsBefore = life.getState();
+  if (!openCas && !lsBefore.avatarCreated) {
+    // 1-click instant start: persist default avatar immediately so user walks right in!
+    life.setAvatar(lsBefore.avatar);
+  }
+
   syncModeChrome();
   barrioRenderer.resize();
   barrioRenderer.resetCamera();
   updateBarrioHud();
   setMusicIntensity(0);
-  setFooterMessage(bt(currentLang, 'footer.barrioControls'));
+  setFooterMessage(getBarrioFooterHint(currentLang));
 
   const ls = life.getState();
-  if (openCasIfNeeded && !ls.avatarCreated) {
-    barrioOverlays.openCreateASim(ls.avatar, { isEdit: false });
+  if (openCas) {
+    barrioOverlays.openCreateASim(ls.avatar, { isEdit: Boolean(ls.avatarCreated) });
   }
   renderActiveOverlays();
 }
@@ -623,7 +641,7 @@ function returnToBarrioFromStall() {
 
   shiftEnteredFromBarrio = false;
   playStallTransition(false);
-  enterBarrioMode({ openCasIfNeeded: false });
+  enterBarrioMode({ openCas: false });
   showLocalizedToast(
     (lang) => ({ title: bt(lang, 'action.shiftBack'), subtitle: '' }),
     'good',
@@ -933,7 +951,12 @@ const overlays = createOverlays({
     onExploreBarrio() {
       unlockAudio();
       playStallTransition(false);
-      enterBarrioMode({ openCasIfNeeded: true });
+      enterBarrioMode({ openCas: false });
+    },
+    onCustomizeLook() {
+      unlockAudio();
+      playSelect();
+      enterBarrioMode({ openCas: true });
     },
     onReturnToBarrio() {
       returnToBarrioFromStall();
@@ -983,7 +1006,7 @@ const overlays = createOverlays({
       vfx.clear();
       if (appMode === 'barrio') {
         life.resetAll();
-        enterBarrioMode({ openCasIfNeeded: true });
+        enterBarrioMode({ openCas: true });
         return;
       }
       appMode = 'stall';
@@ -1510,7 +1533,7 @@ window.addEventListener('keydown', (e) => {
   if (key === 'enter' && appMode === 'title') {
     e.preventDefault();
     playStallTransition(false);
-    enterBarrioMode({ openCasIfNeeded: true });
+    enterBarrioMode({ openCas: false });
     return;
   }
 
@@ -1745,6 +1768,9 @@ function frameLoop(now) {
 window.addEventListener('resize', () => {
   stallRenderer.resize();
   barrioRenderer.resize();
+  if (appMode === 'barrio') {
+    setFooterMessage(getBarrioFooterHint(currentLang));
+  }
 });
 
 document.addEventListener('visibilitychange', () => {
